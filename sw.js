@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v40 com Correção de Sincronização Inicial, Erro em Sermões e Alerta Real de Erros
-const CACHE_NAME = 'ascd-cache-v40';
+// ASCD Service Worker - Versão v41 com Sincronização Bidirecional Automática ao Entrar e Atualização Visual da Bíblia
+const CACHE_NAME = 'ascd-cache-v41';
 const ASSETS = [
   './',
   './index.html',

@@ -126,10 +126,11 @@ function initAppSecurity() {
           if (authError) authError.textContent = '';
           const lockLabel = lockAppBtn?.querySelector('span');
           if (lockLabel) lockLabel.textContent = 'Sair';
-          // So sincronizar com /api/sync quando autenticado:
-          // Primeiro puxa da nuvem; se ainda nao existir na nuvem (404), envia logo os dados locais deste dispositivo!
+          // Sincronizacao bidirecional segura ao iniciar sessao:
+          // 1) Puxa novidades da nuvem e funde com os dados locais
+          // 2) Envia de volta quaisquer registos locais que ainda nao estejam na nuvem
           pullFromCloud(true).then((pulled) => {
-            if (pulled === 'empty') {
+            if (pulled !== false) {
               executeCloudSync(true);
             }
           });
@@ -5356,8 +5357,11 @@ async function pullFromCloud(silent = false) {
     }
     if (ASCD.activeTab === 'biblia') {
       const isEditingMargin = document.activeElement && document.activeElement.classList.contains('margin-note-editor');
-      if (!isEditingMargin && typeof renderMarginNotes === 'function') {
-        renderMarginNotes();
+      if (!isEditingMargin) {
+        if (typeof renderMarginNotes === 'function') renderMarginNotes();
+        if (typeof loadBibleChapter === 'function') {
+          loadBibleChapter(ASCD.currentBibleBook, ASCD.currentBibleChapter);
+        }
       }
     }
 
