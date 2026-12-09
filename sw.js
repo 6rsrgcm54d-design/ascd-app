@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v39 com Login Firebase Auth (Email/Palavra-passe + Criar Conta)
-const CACHE_NAME = 'ascd-cache-v39';
+// ASCD Service Worker - Versão v40 com Correção de Sincronização Inicial, Erro em Sermões e Alerta Real de Erros
+const CACHE_NAME = 'ascd-cache-v40';
 const ASSETS = [
   './',
   './index.html',

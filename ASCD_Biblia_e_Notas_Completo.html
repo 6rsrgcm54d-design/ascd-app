@@ -16904,8 +16904,13 @@ function initAppSecurity() {
           if (authError) authError.textContent = '';
           const lockLabel = lockAppBtn?.querySelector('span');
           if (lockLabel) lockLabel.textContent = 'Sair';
-          // So sincronizar com /api/sync quando autenticado
-          pullFromCloud(true);
+          // So sincronizar com /api/sync quando autenticado:
+          // Primeiro puxa da nuvem; se ainda nao existir na nuvem (404), envia logo os dados locais deste dispositivo!
+          pullFromCloud(true).then((pulled) => {
+            if (pulled === 'empty') {
+              executeCloudSync(true);
+            }
+          });
         } else {
           lockScreen.classList.remove('unlocked');
           const lockLabel = lockAppBtn?.querySelector('span');
@@ -21675,21 +21680,30 @@ async function syncAllNow(showToasts = true) {
 
   try {
     // 1. PULL: Puxar da Nuvem Firebase
-    await pullFromCloud(true);
+    const pullRes = await pullFromCloud(true);
+    if (pullRes === false) {
+      throw new Error('Falha ao ler da Nuvem (/api/sync).');
+    }
 
     // 2. PUSH: Gravar/Fundir na Nuvem Firebase
-    await executeCloudSync(true);
+    const pushOk = await executeCloudSync(true);
+    if (pushOk === false) {
+      throw new Error('Falha ao gravar na Nuvem (/api/sync).');
+    }
 
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     updateSyncPillBadge('success', timeStr);
 
     if (showToasts) {
-      showToast('✅ Nuvem atualizada! Todos os seus iPads e computadores estão sincronizados.');
+      showToast('✅ Nuvem atualizada! Todos os seus iPads e telemóveis estão sincronizados.');
     }
   } catch (err) {
-    console.warn('Sync all notice:', err);
-    updateSyncPillBadge('success');
+    console.warn('Sync all error:', err);
+    updateSyncPillBadge('error');
+    if (showToasts) {
+      showToast('⚠️ Erro ao sincronizar com a Nuvem. Verifique a ligação ou as variáveis do Netlify.');
+    }
   }
 }
 
@@ -21782,9 +21796,11 @@ async function executeCloudSync(isAuto = false) {
     if (!isAuto) {
       showToast(`✅ Sincronizado com a Nuvem com sucesso! (${records.length} registros consolidados)`);
     }
+    return true;
   } catch (err) {
     console.warn('Firebase sync notice:', err);
     updateSyncPillBadge('error');
+    return false;
   } finally {
     isSyncingCloud = false;
   }
@@ -21861,7 +21877,7 @@ async function pullFromCloud(silent = false) {
     if (!res.ok) {
       if (res.status === 404) {
         updateSyncPillBadge('success');
-        return true;
+        return 'empty';
       }
       throw new Error(`HTTP ${res.status}`);
     }
@@ -21943,7 +21959,7 @@ async function pullFromCloud(silent = false) {
           const localTime = local.updatedAt ? new Date(local.updatedAt).getTime() : 0;
           const remoteIsNewer = remoteTime >= localTime;
 
-          if (remoteIsNewer || (!local.content && remoteNote.content)) {
+          if (remoteIsNewer || (!local.content && remoteSermon.content)) {
             if (remoteSermon.title) local.title = remoteSermon.title;
             if (remoteSermon.passage) local.passage = remoteSermon.passage;
             if (remoteSermon.preacher) local.preacher = remoteSermon.preacher;
