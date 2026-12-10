@@ -22689,7 +22689,7 @@ function setupDevotional() {
 
   if (btnAudioPlay) {
     btnAudioPlay.addEventListener('click', () => {
-      const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+      const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
       if (devo) toggleDevotionalAudio(devo);
     });
   }
@@ -22702,7 +22702,7 @@ function setupDevotional() {
       btnAudioSpeed.textContent = `${ASCD.devotionalAudioRate.toFixed(2).replace('.00', '.0')}x`;
       if (ASCD.devotionalAudioPlaying) {
         stopDevotionalAudio();
-        const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+        const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
         if (devo) toggleDevotionalAudio(devo);
       }
     });
@@ -22714,7 +22714,7 @@ function setupDevotional() {
   // 5. Abrir Leitura Bíblica Direta (no Leitor Bíblico da App)
   const openBibleHandler = (e) => {
     if (e) e.preventDefault();
-    const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+    const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
     if (devo && (devo.scripture || devo.bibleVerse)) {
       openDevotionalInBible(devo.scripture || devo.bibleVerse);
     }
@@ -22744,7 +22744,7 @@ function setupDevotional() {
     planEl.style.cursor = 'pointer';
     planEl.title = 'Abrir leitura do plano anual no Leitor Bíblico';
     planEl.addEventListener('click', () => {
-      const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+      const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
       if (devo && devo.bibleInAYear) {
         const firstPassage = devo.bibleInAYear.split(';')[0].trim();
         openDevotionalInBible(firstPassage);
@@ -22756,7 +22756,7 @@ function setupDevotional() {
   const btnToJournal = document.getElementById('btn-devo-to-journal');
   if (btnToJournal) {
     btnToJournal.addEventListener('click', () => {
-      const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+      const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
       if (devo) writeDevotionalInJournal(devo);
     });
   }
@@ -22764,7 +22764,7 @@ function setupDevotional() {
   const btnToStudy = document.getElementById('btn-devo-to-study');
   if (btnToStudy) {
     btnToStudy.addEventListener('click', () => {
-      const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+      const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
       if (devo) createStudyFromDevotional(devo);
     });
   }
@@ -22779,7 +22779,7 @@ function setupDevotional() {
   const btnShare = document.getElementById('btn-devo-share');
   if (btnShare) {
     btnShare.addEventListener('click', () => {
-      const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(ASCD.currentDevotionalDate) : null;
+      const devo = getCachedOrLocalDevotional(ASCD.currentDevotionalDate);
       if (devo) copyDevotionalText(devo);
     });
   }
@@ -22827,9 +22827,71 @@ function changeDevotionalDay(delta) {
   loadDevotionalForDate(ASCD.currentDevotionalDate);
 }
 
+function getCachedOrLocalDevotional(dateStr) {
+  try {
+    if (!ASCD.devotionalCache) {
+      ASCD.devotionalCache = JSON.parse(localStorage.getItem('ascd_devotional_online_cache') || '{}') || {};
+    }
+  } catch (_) {
+    ASCD.devotionalCache = {};
+  }
+  if (ASCD.devotionalCache[dateStr]) {
+    return ASCD.devotionalCache[dateStr];
+  }
+  return typeof getDevotionalForDate === 'function' ? getDevotionalForDate(dateStr) : null;
+}
+
+function saveOnlineDevotionalToCache(dateStr, devo) {
+  if (!dateStr || !devo) return;
+  if (!ASCD.devotionalCache) ASCD.devotionalCache = {};
+  ASCD.devotionalCache[dateStr] = devo;
+  // Manter no maximo 90 dias em cache local para nao encher o localStorage
+  const keys = Object.keys(ASCD.devotionalCache).sort();
+  if (keys.length > 90) {
+    keys.slice(0, keys.length - 90).forEach(k => delete ASCD.devotionalCache[k]);
+  }
+  try {
+    localStorage.setItem('ascd_devotional_online_cache', JSON.stringify(ASCD.devotionalCache));
+  } catch (_) {}
+}
+
+async function fetchLiveDevotionalForDate(dateStr, renderIfCurrent = true) {
+  if (!navigator.onLine || !dateStr) return null;
+  if (ASCD.devotionalCache && ASCD.devotionalCache[dateStr] && ASCD.devotionalCache[dateStr].source === 'online') {
+    return ASCD.devotionalCache[dateStr];
+  }
+  try {
+    const res = await fetch(`/api/devotional?date=${encodeURIComponent(dateStr)}`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return null;
+    const live = await res.json();
+    if (!live || !live.title || !live.body) return null;
+    live.date = typeof formatDevotionalDateDisplay === 'function' ? formatDevotionalDateDisplay(dateStr) : formatDateDisplay(dateStr);
+    saveOnlineDevotionalToCache(dateStr, live);
+    if (renderIfCurrent && ASCD.currentDevotionalDate === dateStr) {
+      applyDevotionalToUI(dateStr, live);
+    }
+    return live;
+  } catch (_) {
+    return null;
+  }
+}
+
 function loadDevotionalForDate(dateStr) {
   ASCD.currentDevotionalDate = dateStr;
-  const devo = typeof getDevotionalForDate === 'function' ? getDevotionalForDate(dateStr) : null;
+  const devo = getCachedOrLocalDevotional(dateStr);
+  if (devo) {
+    applyDevotionalToUI(dateStr, devo);
+  }
+
+  // Se estiver online e este dia ainda nao veio da rede, busca automaticamente o Pao Diario oficial do dia
+  if (navigator.onLine && (!devo || devo.source !== 'online')) {
+    fetchLiveDevotionalForDate(dateStr, true);
+  }
+}
+
+function applyDevotionalToUI(dateStr, devo) {
   if (!devo) return;
 
   // Atualizar input date
