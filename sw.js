@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v44 com Opção de Inserir Impressão na Nota (Imagem, PDF e Texto) ou Deixar Anexado
-const CACHE_NAME = 'ascd-cache-v44';
+// ASCD Service Worker - Versão v45 com Categorias Atualizadas no Caderno de Estudos (Estudo Bíblico, Estudo EBD, Anotações Gerais)
+const CACHE_NAME = 'ascd-cache-v45';
 const ASSETS = [
   './',
   './index.html',
