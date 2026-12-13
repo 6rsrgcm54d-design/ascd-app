@@ -263,6 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupHybridNotes();
   setupSermons();
   setupJournal();
+  setupAttachmentsHandlers();
   setupSplitScreen();
   setupSheetsSyncModal();
   initSheetsSyncIndicator();
@@ -2641,13 +2642,16 @@ function openNoteEditorModal(noteId = null, prefillData = null) {
     if (titleInput) titleInput.value = note.title || '';
     if (catSelect) catSelect.value = note.category || 'Estudo Bíblico';
     if (textEditor) textEditor.innerHTML = note.content || '';
+    ASCD.activeNoteAttachments = Array.isArray(note.attachments) ? [...note.attachments] : [];
   } else {
     ASCD.activeNoteId = null;
     if (titleInput) titleInput.value = prefillData ? prefillData.title : '';
     if (catSelect) catSelect.value = prefillData ? prefillData.category : 'Estudo Bíblico';
     if (textEditor) textEditor.innerHTML = prefillData ? prefillData.content : '';
+    ASCD.activeNoteAttachments = [];
   }
 
+  renderNoteAttachments();
   modal.classList.add('open');
 }
 
@@ -2657,6 +2661,7 @@ function saveNoteFromModal() {
   const title = document.getElementById('edit-note-title')?.value.trim() || 'Anotação sem título';
   const category = document.getElementById('edit-note-category')?.value || 'Estudo Bíblico';
   const content = document.getElementById('edit-note-content')?.innerHTML || '';
+  const attachments = Array.isArray(ASCD.activeNoteAttachments) ? [...ASCD.activeNoteAttachments] : [];
 
   if (ASCD.activeNoteId) {
     const idx = ASCD.notes.findIndex(n => n.id === ASCD.activeNoteId);
@@ -2664,6 +2669,7 @@ function saveNoteFromModal() {
       ASCD.notes[idx].title = title;
       ASCD.notes[idx].category = category;
       ASCD.notes[idx].content = content;
+      ASCD.notes[idx].attachments = attachments;
       ASCD.notes[idx].updatedAt = new Date().toISOString();
     }
   } else {
@@ -2673,6 +2679,7 @@ function saveNoteFromModal() {
       category,
       date: new Date().toLocaleDateString('pt-BR'),
       content,
+      attachments,
       updatedAt: new Date().toISOString()
     };
     ASCD.notes.unshift(newNote);
@@ -3350,6 +3357,7 @@ function loadJournalEntryForDate(dateStr) {
     if (prayerEditor) prayerEditor.innerHTML = entry.prayer || '';
     if (textEditor) textEditor.innerHTML = entry.content || '';
     renderJournalTasks(entry.tasks || []);
+    renderJournalAttachments(entry.attachments || []);
     if (saveStatus) saveStatus.textContent = '✓ Registro salvo no dispositivo';
   } else {
     if (titleInput) titleInput.value = '';
@@ -3357,6 +3365,7 @@ function loadJournalEntryForDate(dateStr) {
     if (prayerEditor) prayerEditor.innerHTML = '';
     if (textEditor) textEditor.innerHTML = '';
     renderJournalTasks([]);
+    renderJournalAttachments([]);
     if (saveStatus) saveStatus.textContent = '';
   }
 }
@@ -3467,10 +3476,11 @@ function saveCurrentJournalEntry(notify = true) {
   const content = document.getElementById('journal-text-editor')?.innerHTML || '';
 
   const existingTasks = (ASCD.journalEntries[dateStr] && ASCD.journalEntries[dateStr].tasks) ? ASCD.journalEntries[dateStr].tasks : [];
+  const existingAttachments = (ASCD.journalEntries[dateStr] && Array.isArray(ASCD.journalEntries[dateStr].attachments)) ? ASCD.journalEntries[dateStr].attachments : [];
 
   const prayerClean = prayer.replace(/<[^>]*>/g, '').trim();
   const contentClean = content.replace(/<[^>]*>/g, '').trim();
-  const hasAnyData = title || verse || prayerClean || contentClean || existingTasks.length > 0;
+  const hasAnyData = title || verse || prayerClean || contentClean || existingTasks.length > 0 || existingAttachments.length > 0;
 
   // Se nada foi preenchido e não havia dados, ignorar
   if (!hasAnyData) {
@@ -3503,6 +3513,7 @@ function saveCurrentJournalEntry(notify = true) {
     verse,
     prayer,
     tasks: existingTasks,
+    attachments: existingAttachments,
     content,
     updatedAt: newUpdatedAt
   };
@@ -4964,6 +4975,7 @@ async function executeCloudSync(isAuto = false) {
       content: n.content,
       mode: n.mode || 'hybrid',
       paperType: n.paperType || 'pautada',
+      attachments: Array.isArray(n.attachments) ? n.attachments : [],
       updatedAt: n.updatedAt || n.date || new Date().toISOString()
     })),
     sermons: (ASCD.sermons || []).map(s => ({
@@ -5041,6 +5053,7 @@ function getCleanJournalEntriesForSync() {
         verse: j.verse || '',
         prayer: j.prayer || '',
         tasks: j.tasks || [],
+        attachments: Array.isArray(j.attachments) ? j.attachments : [],
         content: j.content || '',
         mode: j.mode || 'hybrid',
         paperType: j.paperType || 'pautada',
@@ -5159,6 +5172,7 @@ async function pullFromCloud(silent = false) {
             if (remoteNote.category) local.category = remoteNote.category;
             if (remoteNote.mode) local.mode = remoteNote.mode;
             if (remoteNote.paperType) local.paperType = remoteNote.paperType;
+            if (Array.isArray(remoteNote.attachments)) local.attachments = remoteNote.attachments;
             if (remoteNote.updatedAt) local.updatedAt = remoteNote.updatedAt;
             addedCount++;
           }
@@ -5241,6 +5255,7 @@ async function pullFromCloud(silent = false) {
             if (remoteJ.content !== undefined && remoteJ.content !== localJ.content) { localJ.content = remoteJ.content; changed = true; }
             if (remoteJ.mode) localJ.mode = remoteJ.mode;
             if (remoteJ.paperType) localJ.paperType = remoteJ.paperType;
+            if (Array.isArray(remoteJ.attachments)) localJ.attachments = remoteJ.attachments;
             if (remoteJ.updatedAt) localJ.updatedAt = remoteJ.updatedAt;
           } else {
             // Preencher campos que faltam no local mesmo que o local pareça mais recente
@@ -6674,5 +6689,256 @@ function selectDevotionalFromDrawer(dateStr) {
   if (card) {
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+}
+
+/**
+ * ==========================================================================
+ * ANEXOS DE IMAGENS E DOCUMENTOS (DIÁRIO & CADERNO DE ESTUDOS)
+ * ==========================================================================
+ */
+function setupAttachmentsHandlers() {
+  // 1. Anexos do Diário
+  const btnJournalAttach = document.getElementById('btn-add-journal-attachment');
+  const inputJournalAttach = document.getElementById('journal-attachment-input');
+  if (btnJournalAttach && inputJournalAttach) {
+    btnJournalAttach.addEventListener('click', () => inputJournalAttach.click());
+    inputJournalAttach.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files);
+      if (!added.length) return;
+
+      const dateStr = ASCD.currentJournalDate;
+      if (!ASCD.journalEntries[dateStr]) {
+        ASCD.journalEntries[dateStr] = {
+          date: dateStr,
+          title: '',
+          verse: document.getElementById('journal-verse-input')?.value.trim() || '',
+          prayer: document.getElementById('journal-prayer-editor')?.innerHTML || '',
+          tasks: [],
+          attachments: [],
+          content: '',
+          updatedAt: new Date().toISOString()
+        };
+      }
+      if (!Array.isArray(ASCD.journalEntries[dateStr].attachments)) {
+        ASCD.journalEntries[dateStr].attachments = [];
+      }
+      ASCD.journalEntries[dateStr].attachments.push(...added);
+      ASCD.journalEntries[dateStr].updatedAt = new Date().toISOString();
+      renderJournalAttachments(ASCD.journalEntries[dateStr].attachments);
+      saveJournalEntries();
+      showToast(`📎 ${added.length} anexo(s) adicionado(s) ao Diário`);
+    });
+  }
+
+  // 2. Anexos do Caderno de Estudos (Modal de Nota)
+  const btnNoteAttach = document.getElementById('btn-add-note-attachment');
+  const inputNoteAttach = document.getElementById('note-attachment-input');
+  if (btnNoteAttach && inputNoteAttach) {
+    btnNoteAttach.addEventListener('click', () => inputNoteAttach.click());
+    inputNoteAttach.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files);
+      if (!added.length) return;
+
+      if (!Array.isArray(ASCD.activeNoteAttachments)) ASCD.activeNoteAttachments = [];
+      ASCD.activeNoteAttachments.push(...added);
+      renderNoteAttachments();
+      showToast(`📎 ${added.length} anexo(s) adicionado(s) ao Estudo`);
+    });
+  }
+}
+
+function compressImageFileToDataUrl(file, maxDim = 1100, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler imagem'));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => resolve(ev.target.result);
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch (_) {
+          resolve(ev.target.result);
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler ficheiro'));
+    reader.onload = (ev) => resolve(ev.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function processAttachmentFiles(files) {
+  const results = [];
+  const MAX_DOC_BYTES = 550 * 1024; // 550 KB por documento para caber com folga na sincronização Firebase
+
+  for (const file of files) {
+    const isImage = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+    try {
+      let dataUrl = '';
+      if (isImage) {
+        dataUrl = await compressImageFileToDataUrl(file);
+      } else {
+        if (file.size > MAX_DOC_BYTES) {
+          showToast(`⚠️ "${file.name}" excede 550 KB. Comprima o documento para sincronizar na nuvem.`);
+          continue;
+        }
+        dataUrl = await readFileAsDataUrl(file);
+      }
+
+      results.push({
+        id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: file.name || 'ficheiro',
+        type: file.type || (isImage ? 'image/jpeg' : 'application/octet-stream'),
+        isImage,
+        size: Math.round((dataUrl.length * 3) / 4),
+        dataUrl,
+        addedAt: new Date().toISOString()
+      });
+    } catch (err) {
+      console.warn('Erro ao processar anexo:', err);
+      showToast(`⚠️ Não foi possível anexar "${file.name}".`);
+    }
+  }
+  return results;
+}
+
+function formatAttachmentSize(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getAttachmentDocIcon(name) {
+  const lower = (name || '').toLowerCase();
+  if (lower.endsWith('.pdf')) return '📄 PDF';
+  if (lower.endsWith('.doc') || lower.endsWith('.docx')) return '📝 Word';
+  if (lower.endsWith('.xls') || lower.endsWith('.xlsx') || lower.endsWith('.csv')) return '📊 Excel';
+  if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return '📽️ Slides';
+  return '📎 Documento';
+}
+
+function renderAttachmentsGrid(containerId, list, onRemove) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  if (!Array.isArray(list) || list.length === 0) {
+    container.innerHTML = `<div class="attachments-empty-msg">Nenhum anexo ainda. Clique em "+ Anexar Ficheiro" para adicionar imagens ou documentos.</div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  list.forEach((att) => {
+    const card = document.createElement('div');
+    card.className = 'attachment-card';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'attachment-remove-btn';
+    removeBtn.title = 'Remover anexo';
+    removeBtn.textContent = '✕';
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onRemove(att.id);
+    });
+    card.appendChild(removeBtn);
+
+    if (att.isImage) {
+      const img = document.createElement('img');
+      img.className = 'attachment-thumb';
+      img.src = att.dataUrl;
+      img.alt = att.name;
+      img.title = 'Clique para ampliar';
+      img.addEventListener('click', () => openAttachmentLightbox(att));
+      card.appendChild(img);
+    } else {
+      const docLink = document.createElement('a');
+      docLink.className = 'attachment-doc-preview';
+      docLink.href = att.dataUrl;
+      docLink.download = att.name;
+      docLink.title = 'Clique para abrir/descarregar';
+      docLink.innerHTML = `<span style="font-size:20px;">${getAttachmentDocIcon(att.name).split(' ')[0]}</span><span>${getAttachmentDocIcon(att.name).split(' ')[1] || 'Ficheiro'}</span><span style="font-size:10px; opacity:0.7;">${formatAttachmentSize(att.size)}</span>`;
+      card.appendChild(docLink);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'attachment-meta';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'attachment-name';
+    nameEl.textContent = att.name;
+    nameEl.title = att.name;
+    meta.appendChild(nameEl);
+    card.appendChild(meta);
+
+    container.appendChild(card);
+  });
+}
+
+function renderNoteAttachments() {
+  renderAttachmentsGrid('note-attachments-list', ASCD.activeNoteAttachments || [], (attId) => {
+    ASCD.activeNoteAttachments = (ASCD.activeNoteAttachments || []).filter(a => a.id !== attId);
+    renderNoteAttachments();
+  });
+}
+
+function renderJournalAttachments(list = null) {
+  const dateStr = ASCD.currentJournalDate;
+  const atts = list || (ASCD.journalEntries[dateStr] && ASCD.journalEntries[dateStr].attachments) || [];
+  renderAttachmentsGrid('journal-attachments-list', atts, (attId) => {
+    if (!ASCD.journalEntries[dateStr]) return;
+    ASCD.journalEntries[dateStr].attachments = (ASCD.journalEntries[dateStr].attachments || []).filter(a => a.id !== attId);
+    ASCD.journalEntries[dateStr].updatedAt = new Date().toISOString();
+    renderJournalAttachments(ASCD.journalEntries[dateStr].attachments);
+    saveJournalEntries();
+    showToast('Anexo removido');
+  });
+}
+
+function openAttachmentLightbox(att) {
+  const overlay = document.createElement('div');
+  overlay.className = 'attachment-lightbox';
+  overlay.innerHTML = `
+    <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}">
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" class="btn btn-primary btn-sm" style="text-decoration:none;">⬇️ Descarregar</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-close-att-lightbox">✕ Fechar</button>
+    </div>
+  `;
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.id === 'btn-close-att-lightbox') {
+      overlay.remove();
+    }
+  });
+  document.body.appendChild(overlay);
 }
 

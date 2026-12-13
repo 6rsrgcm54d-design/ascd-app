@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v42 com Pão Diário Dinâmico Online (/api/devotional) + Cache Offline
-const CACHE_NAME = 'ascd-cache-v42';
+// ASCD Service Worker - Versão v43 com Anexos (Imagens & Documentos) no Diário e Caderno de Estudos + Títulos Atualizados
+const CACHE_NAME = 'ascd-cache-v43';
 const ASSETS = [
   './',
   './index.html',
