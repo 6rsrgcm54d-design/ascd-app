@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v43 com Anexos (Imagens & Documentos) no Diário e Caderno de Estudos + Títulos Atualizados
-const CACHE_NAME = 'ascd-cache-v43';
+// ASCD Service Worker - Versão v44 com Opção de Inserir Impressão na Nota (Imagem, PDF e Texto) ou Deixar Anexado
+const CACHE_NAME = 'ascd-cache-v44';
 const ASSETS = [
   './',
   './index.html',

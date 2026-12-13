@@ -6733,6 +6733,26 @@ function setupAttachmentsHandlers() {
     });
   }
 
+  // 1b. Inserir Impressão Direta no Diário
+  const btnJournalPrintout = document.getElementById('btn-printout-journal-attachment');
+  const inputJournalPrintout = document.getElementById('journal-printout-input');
+  if (btnJournalPrintout && inputJournalPrintout) {
+    btnJournalPrintout.addEventListener('click', () => inputJournalPrintout.click());
+    inputJournalPrintout.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files);
+      for (const att of added) {
+        await insertAttachmentPrintoutIntoEditor(att, 'journal-prayer-editor');
+      }
+      if (added.length) {
+        saveCurrentJournalEntry(false);
+        showToast(`🖨️ Impressão de ${added.length} ficheiro(s) inserida na nota do Diário`);
+      }
+    });
+  }
+
   // 2. Anexos do Caderno de Estudos (Modal de Nota)
   const btnNoteAttach = document.getElementById('btn-add-note-attachment');
   const inputNoteAttach = document.getElementById('note-attachment-input');
@@ -6749,6 +6769,25 @@ function setupAttachmentsHandlers() {
       ASCD.activeNoteAttachments.push(...added);
       renderNoteAttachments();
       showToast(`📎 ${added.length} anexo(s) adicionado(s) ao Estudo`);
+    });
+  }
+
+  // 2b. Inserir Impressão Direta no Caderno de Estudos
+  const btnNotePrintout = document.getElementById('btn-printout-note-attachment');
+  const inputNotePrintout = document.getElementById('note-printout-input');
+  if (btnNotePrintout && inputNotePrintout) {
+    btnNotePrintout.addEventListener('click', () => inputNotePrintout.click());
+    inputNotePrintout.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files);
+      for (const att of added) {
+        await insertAttachmentPrintoutIntoEditor(att, 'edit-note-content');
+      }
+      if (added.length) {
+        showToast(`🖨️ Impressão de ${added.length} ficheiro(s) inserida na nota`);
+      }
     });
   }
 }
@@ -6848,12 +6887,12 @@ function getAttachmentDocIcon(name) {
   return '📎 Documento';
 }
 
-function renderAttachmentsGrid(containerId, list, onRemove) {
+function renderAttachmentsGrid(containerId, list, onRemove, onInsertPrintout = null) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
   if (!Array.isArray(list) || list.length === 0) {
-    container.innerHTML = `<div class="attachments-empty-msg">Nenhum anexo ainda. Clique em "+ Anexar Ficheiro" para adicionar imagens ou documentos.</div>`;
+    container.innerHTML = `<div class="attachments-empty-msg">Nenhum anexo ainda. Use "+ Anexar Ficheiro" para deixar anexado ou "🖨️ Inserir Impressão na Nota" para colocar diretamente no texto.</div>`;
     return;
   }
 
@@ -6900,28 +6939,134 @@ function renderAttachmentsGrid(containerId, list, onRemove) {
     meta.appendChild(nameEl);
     card.appendChild(meta);
 
+    if (typeof onInsertPrintout === 'function') {
+      const insertBtn = document.createElement('button');
+      insertBtn.type = 'button';
+      insertBtn.className = 'attachment-insert-btn';
+      insertBtn.textContent = '🖨️ Inserir na nota';
+      insertBtn.title = 'Colocar impressão deste anexo diretamente no corpo da nota';
+      insertBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        insertBtn.disabled = true;
+        insertBtn.textContent = '⏳ A inserir...';
+        try {
+          await onInsertPrintout(att);
+        } finally {
+          insertBtn.disabled = false;
+          insertBtn.textContent = '🖨️ Inserir na nota';
+        }
+      });
+      card.appendChild(insertBtn);
+    }
+
     container.appendChild(card);
   });
 }
 
-function renderNoteAttachments() {
-  renderAttachmentsGrid('note-attachments-list', ASCD.activeNoteAttachments || [], (attId) => {
-    ASCD.activeNoteAttachments = (ASCD.activeNoteAttachments || []).filter(a => a.id !== attId);
-    renderNoteAttachments();
+let pdfJsLoadPromise = null;
+function loadPdfJsForPrintout() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfJsLoadPromise) return pdfJsLoadPromise;
+  pdfJsLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } else {
+        reject(new Error('pdfjsLib unavailable'));
+      }
+    };
+    s.onerror = () => reject(new Error('Failed to load pdf.js'));
+    document.head.appendChild(s);
   });
+  return pdfJsLoadPromise;
+}
+
+async function insertAttachmentPrintoutIntoEditor(att, editorId) {
+  const editor = document.getElementById(editorId);
+  if (!editor || !att) return;
+
+  const lowerName = (att.name || '').toLowerCase();
+  let html = '';
+
+  if (att.isImage) {
+    html = `<figure class="note-embedded-printout" contenteditable="false"><img src="${att.dataUrl}" alt="${escapeHtml(att.name)}"><figcaption>${escapeHtml(att.name)}</figcaption></figure><p><br></p>`;
+  } else if (lowerName.endsWith('.txt') || lowerName.endsWith('.csv')) {
+    try {
+      const base64 = (att.dataUrl || '').split(',')[1] || '';
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const text = new TextDecoder('utf-8').decode(bytes);
+      html = `<div class="note-embedded-printout note-embedded-text"><div class="printout-label">📄 ${escapeHtml(att.name)}</div><pre>${escapeHtml(text)}</pre></div><p><br></p>`;
+    } catch (_) {
+      html = `<div class="note-embedded-printout" contenteditable="false"><a href="${att.dataUrl}" download="${escapeHtml(att.name)}" style="font-weight:700; color:var(--primary); text-decoration:none;">📄 ${escapeHtml(att.name)} (abrir/descarregar)</a></div><p><br></p>`;
+    }
+  } else if (lowerName.endsWith('.pdf')) {
+    try {
+      const pdfjsLib = await loadPdfJsForPrintout();
+      const base64 = (att.dataUrl || '').split(',')[1] || '';
+      const rawBytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const pdf = await pdfjsLib.getDocument({ data: rawBytes }).promise;
+      const maxPages = Math.min(pdf.numPages, 6);
+      const parts = [];
+      for (let p = 1; p <= maxPages; p++) {
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 1.25 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        const pageImg = canvas.toDataURL('image/jpeg', 0.75);
+        parts.push(`<figure class="note-embedded-printout" contenteditable="false"><img src="${pageImg}" alt="${escapeHtml(att.name)} p.${p}"><figcaption>📄 ${escapeHtml(att.name)} — Página ${p} de ${pdf.numPages}</figcaption></figure>`);
+      }
+      html = parts.join('') + '<p><br></p>';
+    } catch (err) {
+      console.warn('PDF printout fallback:', err);
+      html = `<div class="note-embedded-printout" contenteditable="false"><a href="${att.dataUrl}" download="${escapeHtml(att.name)}" style="font-weight:700; color:var(--primary); text-decoration:none;">📄 ${escapeHtml(att.name)} (clique para abrir/descarregar PDF)</a></div><p><br></p>`;
+    }
+  } else {
+    html = `<div class="note-embedded-printout" contenteditable="false"><a href="${att.dataUrl}" download="${escapeHtml(att.name)}" style="font-weight:700; color:var(--primary); text-decoration:none;">${getAttachmentDocIcon(att.name)} — ${escapeHtml(att.name)} (${formatAttachmentSize(att.size)})</a></div><p><br></p>`;
+  }
+
+  editor.insertAdjacentHTML('beforeend', html);
+}
+
+function renderNoteAttachments() {
+  renderAttachmentsGrid(
+    'note-attachments-list',
+    ASCD.activeNoteAttachments || [],
+    (attId) => {
+      ASCD.activeNoteAttachments = (ASCD.activeNoteAttachments || []).filter(a => a.id !== attId);
+      renderNoteAttachments();
+    },
+    async (att) => {
+      await insertAttachmentPrintoutIntoEditor(att, 'edit-note-content');
+      showToast(`🖨️ "${att.name}" inserido na nota`);
+    }
+  );
 }
 
 function renderJournalAttachments(list = null) {
   const dateStr = ASCD.currentJournalDate;
   const atts = list || (ASCD.journalEntries[dateStr] && ASCD.journalEntries[dateStr].attachments) || [];
-  renderAttachmentsGrid('journal-attachments-list', atts, (attId) => {
-    if (!ASCD.journalEntries[dateStr]) return;
-    ASCD.journalEntries[dateStr].attachments = (ASCD.journalEntries[dateStr].attachments || []).filter(a => a.id !== attId);
-    ASCD.journalEntries[dateStr].updatedAt = new Date().toISOString();
-    renderJournalAttachments(ASCD.journalEntries[dateStr].attachments);
-    saveJournalEntries();
-    showToast('Anexo removido');
-  });
+  renderAttachmentsGrid(
+    'journal-attachments-list',
+    atts,
+    (attId) => {
+      if (!ASCD.journalEntries[dateStr]) return;
+      ASCD.journalEntries[dateStr].attachments = (ASCD.journalEntries[dateStr].attachments || []).filter(a => a.id !== attId);
+      ASCD.journalEntries[dateStr].updatedAt = new Date().toISOString();
+      renderJournalAttachments(ASCD.journalEntries[dateStr].attachments);
+      saveJournalEntries();
+      showToast('Anexo removido');
+    },
+    async (att) => {
+      await insertAttachmentPrintoutIntoEditor(att, 'journal-prayer-editor');
+      saveCurrentJournalEntry(false);
+      showToast(`🖨️ "${att.name}" inserido no Diário`);
+    }
+  );
 }
 
 function openAttachmentLightbox(att) {

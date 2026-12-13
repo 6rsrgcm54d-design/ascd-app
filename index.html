@@ -689,10 +689,16 @@
                     <label style="font-size:13px; font-weight:700; color:var(--text-secondary); margin:0;">
                       📎 Anexos (Imagens & Documentos)
                     </label>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-journal-attachment" title="Anexar imagem ou documento (PDF, Word, Excel, TXT)">
-                      + Anexar Ficheiro
-                    </button>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-add-journal-attachment" title="Deixar simplesmente anexado na nota">
+                        + Anexar Ficheiro
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-printout-journal-attachment" title="Colocar impressão (imagem, PDF ou texto) diretamente dentro da nota">
+                        🖨️ Inserir Impressão na Nota
+                      </button>
+                    </div>
                     <input type="file" id="journal-attachment-input" multiple accept="image/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.csv,.ppt,.pptx" style="display:none;">
+                    <input type="file" id="journal-printout-input" multiple accept="image/*,.pdf,.txt,.csv,.doc,.docx" style="display:none;">
                   </div>
                   <div class="attachments-grid" id="journal-attachments-list"></div>
                 </div>
@@ -1082,10 +1088,16 @@
             <label style="font-size:13px; font-weight:700; color:var(--text-secondary); margin:0;">
               📎 Anexos (Imagens & Documentos)
             </label>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-add-note-attachment" title="Anexar imagem ou documento (PDF, Word, Excel, TXT)">
-              + Anexar Ficheiro
-            </button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-note-attachment" title="Deixar simplesmente anexado na nota">
+                + Anexar Ficheiro
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-printout-note-attachment" title="Colocar impressão (imagem, PDF ou texto) diretamente dentro da nota">
+                🖨️ Inserir Impressão na Nota
+              </button>
+            </div>
             <input type="file" id="note-attachment-input" multiple accept="image/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.csv,.ppt,.pptx" style="display:none;">
+            <input type="file" id="note-printout-input" multiple accept="image/*,.pdf,.txt,.csv,.doc,.docx" style="display:none;">
           </div>
           <div class="attachments-grid" id="note-attachments-list"></div>
         </div>
