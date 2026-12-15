@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v45 com Categorias Atualizadas no Caderno de Estudos (Estudo Bíblico, Estudo EBD, Anotações Gerais)
-const CACHE_NAME = 'ascd-cache-v45';
+// ASCD Service Worker - Versão v46 com Cópia Limpa sem Background na Bíblia e Seletor de Fonte em Todos os Editores
+const CACHE_NAME = 'ascd-cache-v46';
 const ASSETS = [
   './',
   './index.html',

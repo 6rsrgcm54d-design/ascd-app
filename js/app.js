@@ -662,6 +662,19 @@ function setupBibleVerseHighlighter() {
     };
     versesDisplay.addEventListener('mouseup', checkSelection);
     versesDisplay.addEventListener('touchend', checkSelection);
+
+    // Ao copiar frase/versículo do Leitor Bíblico, remover SEMPRE qualquer cor de fundo/background
+    versesDisplay.addEventListener('copy', (e) => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      const plainText = sel.toString().replace(/\s+\n/g, '\n').trim();
+      if (!plainText) return;
+      if (e.clipboardData) {
+        e.preventDefault();
+        e.clipboardData.setData('text/plain', plainText);
+        e.clipboardData.setData('text/html', escapeHtml(plainText).replace(/\n/g, '<br>'));
+      }
+    });
   }
 
   document.addEventListener('mousedown', (e) => {
@@ -1194,6 +1207,7 @@ function createMarginNoteBlock(note, index = 0) {
   block.style.width = `${widthVal}px`;
 
   const currentSize = note.fontSize || '14px';
+  const currentFont = note.fontFamily || "'Plus Jakarta Sans', sans-serif";
   const verseBadgeText = note.anchorVerse ? `v.${note.anchorVerse}` : '';
 
   block.innerHTML = `
@@ -1202,6 +1216,13 @@ function createMarginNoteBlock(note, index = 0) {
       <span class="margin-note-verse-badge" style="margin:0;">${verseBadgeText}</span>
     </div>
     <div class="margin-note-toolbar">
+      <select class="margin-note-font-select margin-note-size-select" title="Tipo de fonte" style="max-width:92px;">
+        <option value="'Plus Jakarta Sans', sans-serif" ${currentFont.includes('Plus Jakarta') ? 'selected' : ''}>Jakarta</option>
+        <option value="'Playfair Display', Georgia, serif" ${currentFont.includes('Playfair') ? 'selected' : ''}>Playfair</option>
+        <option value="'Lora', Georgia, serif" ${currentFont.includes('Lora') ? 'selected' : ''}>Lora</option>
+        <option value="'Caveat', cursive" ${currentFont.includes('Caveat') ? 'selected' : ''}>Caveat</option>
+        <option value="'Fira Code', monospace" ${currentFont.includes('Fira Code') ? 'selected' : ''}>Fira</option>
+      </select>
       <select class="margin-note-size-select" title="Tamanho da letra">
         <option value="11px" ${currentSize === '11px' ? 'selected' : ''}>11px</option>
         <option value="12px" ${currentSize === '12px' ? 'selected' : ''}>12px</option>
@@ -1234,7 +1255,7 @@ function createMarginNoteBlock(note, index = 0) {
       <span style="width:1px; height:14px; background:var(--border-color); display:inline-block; margin:0 2px;"></span>
       <button type="button" class="margin-note-btn mn-stamps-btn" title="Inserir Selos de Estudo" style="font-size:11px; padding:2px 5px;">🏷️ Selos</button>
     </div>
-    <div class="margin-note-editor" contenteditable="true" style="font-size:${currentSize};" placeholder="Escreva a sua nota livre aqui...">${note.html || ''}</div>
+    <div class="margin-note-editor" contenteditable="true" style="font-size:${currentSize}; font-family:${currentFont};" placeholder="Escreva a sua nota livre aqui...">${note.html || ''}</div>
     <div class="margin-note-footer">
       <button type="button" class="margin-note-delete-btn">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
@@ -1244,11 +1265,31 @@ function createMarginNoteBlock(note, index = 0) {
     </div>
   `;
 
-  const sizeSelect = block.querySelector('.margin-note-size-select');
+  const fontSelect = block.querySelector('.margin-note-font-select');
+  const sizeSelect = block.querySelector('.margin-note-size-select:not(.margin-note-font-select)');
   const editor = block.querySelector('.margin-note-editor');
   const statusEl = block.querySelector('.margin-note-save-status');
   const dragHandle = block.querySelector('.margin-note-drag-handle');
   const vBadgeEl = block.querySelector('.margin-note-verse-badge');
+
+  // Colar sempre texto limpo sem cor de background dentro da caixa de nota
+  editor.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const plain = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+    if (plain) {
+      document.execCommand('insertHTML', false, escapeHtml(plain).replace(/\n/g, '<br>'));
+    }
+  });
+
+  // Tipo de Fonte
+  if (fontSelect) {
+    fontSelect.addEventListener('change', () => {
+      editor.style.fontFamily = fontSelect.value;
+      saveMarginNote(note.id, editor.innerHTML, sizeSelect.value, fontSelect.value);
+      if (statusEl) statusEl.textContent = '✓ Guardado';
+      updateMarginColumnMinHeight();
+    });
+  }
 
   // Selecionar esta caixa ao clicar/focar
   block.addEventListener('mousedown', () => {
@@ -1429,13 +1470,14 @@ function saveMarginNotePosition(noteId, left, top, width) {
   saveBibleMarginNotes();
 }
 
-function saveMarginNote(noteId, html, fontSize = null) {
+function saveMarginNote(noteId, html, fontSize = null, fontFamily = null) {
   const key = `${ASCD.currentBibleBook}_${ASCD.currentBibleChapter}`;
   if (!ASCD.bibleMarginNotes[key]) ASCD.bibleMarginNotes[key] = [];
   const idx = ASCD.bibleMarginNotes[key].findIndex(n => n.id === noteId);
   if (idx !== -1) {
     ASCD.bibleMarginNotes[key][idx].html = html;
     if (fontSize) ASCD.bibleMarginNotes[key][idx].fontSize = fontSize;
+    if (fontFamily) ASCD.bibleMarginNotes[key][idx].fontFamily = fontFamily;
     ASCD.bibleMarginNotes[key][idx].updatedAt = new Date().toISOString();
   }
   saveBibleMarginNotes();
@@ -1796,11 +1838,7 @@ function cleanPastedHtml(html) {
     el.removeAttribute('lang');
     el.removeAttribute('xml:lang');
 
-    // Restaurar apenas estilos que a app gerencia (vêm de dentro, não do clipboard externo)
-    // Preservar cor de fundo para marcações de texto da app
-    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && bg !== 'initial' && bg !== '') {
-      el.style.backgroundColor = bg;
-    }
+    // Nunca copiar cor de fundo (background-color) de texto colado
     if (fw === 'bold' || fw === '700' || fw === '600') el.style.fontWeight = 'bold';
     if (fs === 'italic') el.style.fontStyle = 'italic';
     if (td && td.includes('underline')) el.style.textDecoration = 'underline';
