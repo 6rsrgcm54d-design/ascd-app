@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v46 com Cópia Limpa sem Background na Bíblia e Seletor de Fonte em Todos os Editores
-const CACHE_NAME = 'ascd-cache-v46';
+// ASCD Service Worker - Versão v47 com Estilo Apple Design e 2 Novos Temas Masculinos (Grafite & Marinho)
+const CACHE_NAME = 'ascd-cache-v47';
 const ASSETS = [
   './',
   './index.html',
