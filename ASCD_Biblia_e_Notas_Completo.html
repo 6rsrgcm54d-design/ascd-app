@@ -4160,10 +4160,11 @@ body.ascd-printing #ascd-print-container .document-page .content {
 }
 
 /* ==========================================================================
-   APPLE DESIGN POLISH (iPadOS / macOS Sequoia Aesthetic)
+   APPLE DESIGN MODERNO PARA iPadOS 18 / macOS SEQUOIA
+   Fundo unificado (menu esquerdo = área direita) em todos os 5 temas
    ========================================================================== */
 :root {
-  --glass-bg: rgba(252, 249, 242, 0.82);
+  --glass-bg: var(--bg-app);
 }
 
 [data-theme="claro"] {
@@ -4174,68 +4175,130 @@ body.ascd-printing #ascd-print-container .document-page .content {
   --text-primary: #1D1D1F;
   --text-secondary: #515154;
   --text-muted: #86868B;
-  --border-color: rgba(0, 0, 0, 0.09);
-  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-color: rgba(0, 0, 0, 0.08);
+  --border-subtle: rgba(0, 0, 0, 0.045);
   --primary: #0071E3;
   --primary-hover: #0077ED;
   --accent-gold: #0071E3;
-  --accent-gold-light: rgba(0, 113, 227, 0.1);
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --accent-gold-light: rgba(0, 113, 227, 0.12);
+  --glass-bg: #F5F5F7;
 }
 
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.011em;
+  letter-spacing: -0.012em;
+  background-color: var(--bg-app);
+}
+
+/* Cor unificada entre o menu esquerdo, barra superior e área direita em TODOS os temas */
+.app-layout,
+.app-sidebar,
+.app-topbar,
+.app-main-wrapper {
+  background: var(--bg-app) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .app-sidebar {
-  background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
   border-right: 1px solid var(--border-color);
+  padding: 16px 12px calc(16px + var(--safe-bottom)) 12px;
+}
+
+.sidebar-header {
+  padding: 6px 8px 18px 8px;
+  border-bottom: none;
 }
 
 .app-topbar {
-  background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
   border-bottom: 1px solid var(--border-color);
+  padding-left: 20px;
+  padding-right: 20px;
 }
 
 .brand-symbol {
-  border-radius: 11px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   background: linear-gradient(145deg, var(--primary) 0%, var(--accent-gold) 100%);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Navegação lateral moderna estilo iPadOS 18 (alvos táteis confortáveis >= 44px) */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
 }
 
 .nav-btn {
-  border-radius: 10px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14.5px;
   font-weight: 500;
-  padding: 10px 13px;
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  background: transparent;
   transition: background 0.18s cubic-bezier(0.25, 0.1, 0.25, 1), color 0.18s ease, transform 0.12s ease;
 }
 
-.nav-btn.active {
-  background: var(--accent-gold-light);
+.nav-btn:hover {
+  background: var(--bg-surface-hover);
   color: var(--text-primary);
-  font-weight: 600;
 }
 
+.nav-btn:active {
+  transform: scale(0.98);
+}
+
+.nav-btn.active {
+  background: var(--primary) !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+.nav-btn.active svg {
+  stroke: #FFFFFF !important;
+  color: #FFFFFF !important;
+}
+
+/* Controlos táteis modernos para iPad (pílulas e cantos suaves) */
 .btn,
 .btn-topbar-action,
 .btn-icon-subtle,
 .custom-select,
 .form-input {
-  border-radius: 10px;
+  border-radius: 11px;
   transition: all 0.18s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.btn-topbar-action,
+.sheets-sync-pill {
+  min-height: 36px;
+  border-radius: 999px !important;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
+.btn-topbar-action:active,
+.btn:active {
+  transform: scale(0.97);
 }
 
 .btn-primary {
   background: var(--primary);
   border-color: transparent;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
 }
 
 .btn-primary:hover {
@@ -4243,6 +4306,7 @@ body {
   transform: translateY(-0.5px);
 }
 
+/* Cartões elevados estilo Apple Notes / Books flutuando sobre o fundo unificado */
 .bible-controls-bar,
 .bible-reading-paper,
 .journal-entry-card,
@@ -4251,18 +4315,49 @@ body {
 .devotional-card,
 .modal-dialog,
 .auth-lock-card {
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.bible-controls-bar {
+  padding: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.bible-font-btn,
+.btn-nav-arrow {
+  min-width: 34px;
+  min-height: 34px;
 }
 
 .auth-btn-submit {
-  border-radius: 12px;
+  min-height: 46px;
+  border-radius: 13px;
   background: var(--primary);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
 
-/* Seletor de 5 Temas estilo Apple Pill Grid */
+/* Scrollbar discreta estilo macOS / iPadOS */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 999px;
+}
+
+/* Seletor de 5 Temas estilo Apple Pill Grid (alinhado ao fundo unificado) */
+.sidebar-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 14px;
+  margin-top: auto;
+}
+
 .theme-selector-label {
   font-size: 10.5px;
   font-weight: 700;
@@ -4270,7 +4365,7 @@ body {
   letter-spacing: 0.7px;
   color: var(--text-muted);
   margin-bottom: 8px;
-  padding-left: 2px;
+  padding-left: 4px;
 }
 
 .theme-selector {
@@ -4283,14 +4378,15 @@ body {
 }
 
 .theme-opt-btn {
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   gap: 7px;
-  padding: 7px 9px !important;
-  font-size: 11.5px !important;
+  padding: 7px 10px !important;
+  font-size: 12px !important;
   font-weight: 600;
-  border-radius: 9px !important;
+  border-radius: 10px !important;
   border: 1px solid var(--border-color) !important;
   background: var(--bg-surface) !important;
   color: var(--text-secondary) !important;
@@ -4304,19 +4400,20 @@ body {
 }
 
 .theme-opt-btn.active {
-  background: var(--accent-gold-light) !important;
-  border-color: var(--accent-gold) !important;
-  color: var(--text-primary) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  background: var(--primary) !important;
+  border-color: transparent !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .theme-dot {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
 }
+
 
 
 
