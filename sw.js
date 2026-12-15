@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v48 com Design Apple iPadOS 18 e Cor Unificada entre Menu Esquerdo e Área Direita
-const CACHE_NAME = 'ascd-cache-v48';
+// ASCD Service Worker - Versão v49 com Seleção de Abas e Fichas de Aparência em Estilo Apple Glass Translúcido
+const CACHE_NAME = 'ascd-cache-v49';
 const ASSETS = [
   './',
   './index.html',
