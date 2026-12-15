@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v49 com Seleção de Abas e Fichas de Aparência em Estilo Apple Glass Translúcido
-const CACHE_NAME = 'ascd-cache-v49';
+// ASCD Service Worker - Versão v50 com Temas Papiro/Claro/Marinho, NVI Predefinida e Retoma na Última Passagem Bíblica Lida
+const CACHE_NAME = 'ascd-cache-v50';
 const ASSETS = [
   './',
   './index.html',

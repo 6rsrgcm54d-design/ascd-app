@@ -13,7 +13,7 @@ const ASCD = {
   isSplitView: false,
   currentBibleBook: 'sl',
   currentBibleChapter: 23,
-  currentBibleVersion: 'bpt',
+  currentBibleVersion: 'nvi',
   theme: 'pergaminho',
 
   // Caderno de Estudos Bíblicos
@@ -468,17 +468,37 @@ function loadStoredData() {
       try { ASCD.bibleMarginNotes = JSON.parse(savedMarginNotes); } catch (_) { ASCD.bibleMarginNotes = {}; }
     }
 
-    // 5. Tema
+    // 5. Tema (apenas Papiro, Claro e Marinho)
     const savedTheme = localStorage.getItem('ascd_theme');
-    if (savedTheme) ASCD.theme = savedTheme;
+    if (savedTheme && ['pergaminho', 'claro', 'marinho'].includes(savedTheme)) {
+      ASCD.theme = savedTheme;
+    } else if (savedTheme === 'escuro' || savedTheme === 'grafite') {
+      ASCD.theme = 'marinho';
+      localStorage.setItem('ascd_theme', 'marinho');
+    }
 
-    // 6. Versão da Bíblia
+    // 6. Versão da Bíblia (NVI predefinida)
+    const hasNviDefaultApplied = localStorage.getItem('ascd_default_nvi_v1') === '1';
     const savedVersion = localStorage.getItem('ascd_bible_version');
-    if (savedVersion && ['nvi', 'bpt', 'ntlh', 'aa'].includes(savedVersion)) {
+    if (!hasNviDefaultApplied) {
+      ASCD.currentBibleVersion = 'nvi';
+      localStorage.setItem('ascd_bible_version', 'nvi');
+      localStorage.setItem('ascd_default_nvi_v1', '1');
+    } else if (savedVersion && ['nvi', 'bpt', 'ntlh', 'aa'].includes(savedVersion)) {
       ASCD.currentBibleVersion = savedVersion;
     } else {
-      ASCD.currentBibleVersion = 'bpt';
-      localStorage.setItem('ascd_bible_version', 'bpt');
+      ASCD.currentBibleVersion = 'nvi';
+      localStorage.setItem('ascd_bible_version', 'nvi');
+    }
+
+    // 6b. Restaurar última passagem bíblica lida (livro e capítulo)
+    const savedBook = localStorage.getItem('ascd_last_bible_book');
+    const savedChap = parseInt(localStorage.getItem('ascd_last_bible_chapter'), 10);
+    if (savedBook && typeof BIBLE_BOOKS !== 'undefined' && BIBLE_BOOKS.some(b => b.id === savedBook)) {
+      ASCD.currentBibleBook = savedBook;
+      if (savedChap && savedChap >= 1) {
+        ASCD.currentBibleChapter = savedChap;
+      }
     }
 
     // 7. Webhook do Google Sheets
@@ -2221,6 +2241,12 @@ async function loadBibleChapter(bookId, chapterNum) {
 
   ASCD.currentBibleBook = book.id;
   ASCD.currentBibleChapter = validChap;
+
+  // Guardar última passagem lida para reabrir sempre no mesmo local
+  try {
+    localStorage.setItem('ascd_last_bible_book', book.id);
+    localStorage.setItem('ascd_last_bible_chapter', String(validChap));
+  } catch (_) {}
 
   // 1. Sincronizar os seletores do DOM
   const bookSelect = document.getElementById('bible-book-select');

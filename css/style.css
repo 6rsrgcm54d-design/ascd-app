@@ -4392,8 +4392,8 @@ body {
 
 .theme-selector {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   background: transparent !important;
   padding: 0 !important;
   border: none !important;
@@ -4403,10 +4403,10 @@ body {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
-  padding: 7px 10px !important;
-  font-size: 12px !important;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 6px !important;
+  font-size: 11px !important;
   font-weight: 600;
   border-radius: 11px !important;
   border: 1px solid var(--glass-pill-border) !important;
