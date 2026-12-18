@@ -1,12 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#8B4513" />
-      <stop offset="100%" stop-color="#C28E2C" />
+    <!-- Apple iOS / iPadOS Blue Gradient -->
+    <linearGradient id="appleBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3BA4FF" />
+      <stop offset="52%" stop-color="#0A7AFF" />
+      <stop offset="100%" stop-color="#004BB5" />
+    </linearGradient>
+    <!-- Subtle top glass sheen -->
+    <linearGradient id="topSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.0" />
+    </linearGradient>
+    <!-- Soft shadow under the open book -->
+    <filter id="bookShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#00235E" flood-opacity="0.32" />
+    </filter>
+    <!-- Left page subtle shading -->
+    <linearGradient id="pageLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="86%" stop-color="#F7FAFF" />
+      <stop offset="100%" stop-color="#DCE7F7" />
+    </linearGradient>
+    <!-- Right page subtle shading -->
+    <linearGradient id="pageRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E4ECF8" />
+      <stop offset="14%" stop-color="#FAFBFD" />
+      <stop offset="100%" stop-color="#FFFFFF" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="110" fill="url(#grad)" />
-  <path d="M256 90 L256 422" stroke="#FFF" stroke-width="32" stroke-linecap="round"/>
-  <path d="M140 200 L372 200" stroke="#FFF" stroke-width="32" stroke-linecap="round"/>
-  <text x="256" y="475" font-family="Georgia, serif" font-size="64" font-weight="bold" fill="#FFF" text-anchor="middle" letter-spacing="4">ASCD</text>
+
+  <!-- Apple Squircle Base -->
+  <rect width="512" height="512" rx="115" fill="url(#appleBlue)" />
+  <rect width="512" height="512" rx="115" fill="url(#topSheen)" />
+
+  <!-- Open Book with Clean White Blank Pages -->
+  <g filter="url(#bookShadow)">
+    <!-- Back cover subtle rim -->
+    <path d="M90 162 C90 150 99 142 111 144 C162 150 218 164 256 188 C294 164 350 150 401 144 C413 142 422 150 422 162 L422 362 C422 372 414 380 404 382 C352 388 296 396 256 418 C216 396 160 388 108 382 C98 380 90 372 90 362 Z" fill="#D4E4FA" opacity="0.55" />
+
+    <!-- Left blank white page -->
+    <path d="M104 146 C104 136 112 128 122 130 C168 136 220 150 256 176 L256 394 C218 370 168 360 120 356 C111 355 104 348 104 338 Z" fill="url(#pageLeft)" />
+
+    <!-- Right blank white page -->
+    <path d="M408 146 C408 136 400 128 390 130 C344 136 292 150 256 176 L256 394 C294 370 344 360 392 356 C401 355 408 348 408 338 Z" fill="url(#pageRight)" />
+
+    <!-- Center spine crease -->
+    <line x1="256" y1="176" x2="256" y2="394" stroke="#B7CCE8" stroke-width="3" stroke-linecap="round" />
+  </g>
 </svg>

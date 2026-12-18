@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v50 com Temas Papiro/Claro/Marinho, NVI Predefinida e Retoma na Última Passagem Bíblica Lida
-const CACHE_NAME = 'ascd-cache-v50';
+// ASCD Service Worker - Versão v51 com Novo Ícone Azul Estilo Apple (Livro Aberto com Folhas em Branco)
+const CACHE_NAME = 'ascd-cache-v51';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const ASSETS = [
   './js/devotional-data.js',
   './js/html2pdf.bundle.min.js',
   './js/app.js',
-  './manifest.json'
+  './manifest.json',
+  './icons/icon.svg',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
