@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v51 com Novo Ícone Azul Estilo Apple (Livro Aberto com Folhas em Branco)
-const CACHE_NAME = 'ascd-cache-v51';
+// ASCD Service Worker - Versão v52 com Ecrã de Início de Sessão em Estilo Apple Claro
+const CACHE_NAME = 'ascd-cache-v52';
 const ASSETS = [
   './',
   './index.html',

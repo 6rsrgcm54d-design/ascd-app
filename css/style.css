@@ -4440,6 +4440,72 @@ body {
   flex-shrink: 0;
 }
 
+/* Ecrã de Início de Sessão ("ASCD • Conta Privada") sempre em Apple Claro */
+#ascd-auth-lockscreen {
+  background: #F5F5F7 !important;
+  color: #1D1D1F !important;
+}
+
+#ascd-auth-lockscreen .auth-lock-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08) !important;
+}
+
+#ascd-auth-lockscreen .auth-lock-icon {
+  background: linear-gradient(180deg, #3BA4FF 0%, #0A7AFF 55%, #004BB5 100%) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  border-radius: 18px !important;
+  box-shadow: 0 6px 18px rgba(10, 122, 255, 0.28) !important;
+}
+
+#ascd-auth-lockscreen .auth-lock-title {
+  color: #1D1D1F !important;
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.02em;
+}
+
+#ascd-auth-lockscreen .auth-lock-subtitle,
+#ascd-auth-lockscreen .auth-remember-row {
+  color: #515154 !important;
+}
+
+#ascd-auth-lockscreen .auth-input {
+  background: #F9FAFB !important;
+  color: #1D1D1F !important;
+  border: 1.5px solid #E5E7EB !important;
+  letter-spacing: normal !important;
+  text-align: left !important;
+}
+
+#ascd-auth-lockscreen .auth-input:focus {
+  background: #FFFFFF !important;
+  border-color: #0071E3 !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16) !important;
+}
+
+#ascd-auth-lockscreen .auth-btn-submit {
+  background: #0071E3 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.28) !important;
+}
+
+#ascd-auth-lockscreen .auth-btn-submit:hover {
+  background: #0077ED !important;
+}
+
+#ascd-auth-lockscreen .btn-secondary {
+  background: #F5F5F7 !important;
+  color: #1D1D1F !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+#ascd-auth-lockscreen .btn-secondary:hover {
+  background: #E8E8ED !important;
+}
+
+
 
 
 
