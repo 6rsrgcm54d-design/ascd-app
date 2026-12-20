@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v52 com Ecrã de Início de Sessão em Estilo Apple Claro
-const CACHE_NAME = 'ascd-cache-v52';
+// ASCD Service Worker - Versão v53 com Backup Completo (.json) e Bíblia Offline (IndexedDB)
+const CACHE_NAME = 'ascd-cache-v53';
 const ASSETS = [
   './',
   './index.html',

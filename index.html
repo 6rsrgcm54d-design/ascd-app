@@ -154,6 +154,11 @@
         </div>
 
         <div class="topbar-actions">
+          <!-- Backup & Bíblia Offline (Acesso Direto) -->
+          <button type="button" class="btn-topbar-action" id="btn-topbar-backup-offline" title="Exportar/Importar Backup Completo e Descarregar Bíblias Offline">
+            <span>💾 Backup &amp; Offline</span>
+          </button>
+
           <!-- Guia iPad -->
           <button type="button" class="btn-topbar-action" id="btn-ipad-guide" title="Dicas de instalação e uso no iPad">
             <span>📱 Guia iPad</span>
@@ -192,6 +197,9 @@
             <div class="bible-controls-bar">
               <div class="bible-selects-group" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <select id="bible-version-select" class="custom-select" title="Escolha a versão da Bíblia (NVI, BPT, NTLH, AA)"></select>
+                <button type="button" class="btn-topbar-action" id="btn-open-bible-offline" title="Descarregar versões da Bíblia para leitura 100% offline" style="padding:5px 10px; font-size:12px; gap:5px;">
+                  <span>📥 Offline</span>
+                </button>
                 <select id="bible-book-select" class="custom-select" title="Escolha o Livro"></select>
                 <div style="display:flex; align-items:center; gap:4px;">
                   <button type="button" class="btn-nav-arrow" id="btn-prev-chapter" title="Capítulo Anterior (◀)">◀</button>
@@ -1152,10 +1160,11 @@
       <div class="modal-body" style="padding: 20px 24px;">
         <!-- Seletor de Abas do Modal -->
         <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-color); padding-bottom:12px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-primary" id="tab-btn-sync-direct">⚡ Nuvem Firebase (Ativa)</button>
-          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-backup">&#128242; Backup Local (.json)</button>
-          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-security">🔒 Segurança / Palavra-passe</button>
-          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-csv">📥 Descarregar CSV (Manual)</button>
+          <button type="button" class="btn btn-sm btn-primary" id="tab-btn-sync-direct">⚡ Nuvem Firebase</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-backup">💾 Backup (.json)</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-offline">📥 Bíblia Offline</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-security">🔒 Segurança</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-sync-csv">📊 CSV</button>
         </div>
 
         <!-- ABA 1: SINCRONIZAÇÃO DIRETA VIA FIREBASE -->
@@ -1189,48 +1198,69 @@
           </div>
         </div>
 
-        <!-- ABA BACKUP: EXPORTAR / IMPORTAR DADOS ENTRE DISPOSITIVOS -->
+        <!-- ABA BACKUP: EXPORTAR / IMPORTAR DADOS COMPLETOS -->
         <div id="sync-panel-backup" class="sync-panel" style="display:none;">
-          <div style="background:#EFF6FF; border-left:4px solid #2563EB; padding:12px 16px; border-radius:6px; margin-bottom:16px; font-size:13px;">
-            <strong style="color:#1D4ED8;">&#128161; Como funciona a sincronização entre dispositivos</strong>
-            <p style="margin:6px 0 0 0; color:#374151; line-height:1.6;">
-              Como cada dispositivo guarda os dados localmente (computador, iPad, telemóvel), use esta funcionalidade para transferir todos os seus dados:
-              <br>1. No dispositivo com os dados → clique em <strong>Exportar Backup</strong> → guarda um ficheiro <code>.json</code>.
-              <br>2. No outro dispositivo → clique em <strong>Importar Backup</strong> → seleciona o mesmo ficheiro → os dados são restaurados.
+          <div style="background:var(--bg-surface-elevated); border-left:4px solid var(--accent-gold); padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:13px;">
+            <strong style="color:var(--text-primary);">💾 Cópia de Segurança Completa (Ficheiro .json)</strong>
+            <p style="margin:6px 0 0 0; color:var(--text-secondary); line-height:1.55;">
+              Guarde uma cópia privada no seu iPad, iCloud Drive, Google Drive ou computador com <strong>100% dos seus dados</strong>: Diário (com anexos), Caderno de Estudos, Sermões, Notas na Margem da Bíblia, Sublinhados, Favoritos e Definições.
             </p>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-bottom:18px;">
             <!-- EXPORTAR -->
-            <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:8px; padding:18px; text-align:center;">
-              <div style="font-size:32px; margin-bottom:8px;">&#128229;</div>
+            <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:18px; text-align:center;">
+              <div style="font-size:30px; margin-bottom:8px;">📥</div>
               <h4 style="margin:0 0 6px 0; color:var(--text-primary); font-size:15px;">Exportar Backup</h4>
               <p style="font-size:12px; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
-                Gera um ficheiro com <strong>todos os seus dados</strong>: diário, notas, sermões e anotações bíblicas.
+                Cria e transfere o ficheiro <code>ASCD_Backup_AAAA-MM-DD.json</code> com todos os seus registos.
               </p>
-              <button type="button" class="btn btn-primary" id="btn-export-backup" style="width:100%;">
-                &#128229; Exportar todos os dados (.json)
+              <button type="button" class="btn btn-primary" id="btn-export-backup" style="width:100%; justify-content:center;">
+                📥 Guardar Ficheiro de Backup (.json)
               </button>
-              <div id="export-backup-info" style="font-size:11px; color:var(--text-muted); margin-top:8px;"></div>
+              <div id="export-backup-info" style="font-size:11.5px; color:var(--text-muted); margin-top:8px; line-height:1.4;"></div>
             </div>
 
             <!-- IMPORTAR -->
-            <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:8px; padding:18px; text-align:center;">
-              <div style="font-size:32px; margin-bottom:8px;">&#128228;</div>
-              <h4 style="margin:0 0 6px 0; color:var(--text-primary); font-size:15px;">Importar Backup</h4>
+            <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:18px; text-align:center;">
+              <div style="font-size:30px; margin-bottom:8px;">📤</div>
+              <h4 style="margin:0 0 6px 0; color:var(--text-primary); font-size:15px;">Importar / Restaurar</h4>
               <p style="font-size:12px; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
-                Restaura os dados a partir de um ficheiro de backup. <strong style="color:#DC2626;">Substitui os dados actuais deste dispositivo.</strong>
+                Selecione um ficheiro <code>.json</code> guardado anteriormente para restaurar tudo neste dispositivo.
               </p>
-              <label class="btn btn-secondary" style="width:100%; cursor:pointer; display:block; box-sizing:border-box;">
-                &#128228; Importar backup (.json)
-                <input type="file" id="input-import-backup" accept=".json" style="display:none;">
+              <label class="btn btn-secondary" style="width:100%; cursor:pointer; display:inline-flex; justify-content:center; align-items:center; box-sizing:border-box;">
+                📤 Selecionar Ficheiro (.json)
+                <input type="file" id="input-import-backup" accept=".json,application/json" style="display:none;">
               </label>
-              <div id="import-backup-status" style="font-size:11px; color:var(--text-muted); margin-top:8px;"></div>
+              <div id="import-backup-status" style="font-size:11.5px; color:var(--text-muted); margin-top:8px; line-height:1.4;"></div>
             </div>
           </div>
 
-          <div style="background:#FEF9C3; border:1px solid #FDE047; border-radius:6px; padding:10px 14px; font-size:12px; color:#713F12; line-height:1.6;">
-            &#9888;&#65039; <strong>Atenção ao importar:</strong> Os dados existentes neste dispositivo serão substituídos pelos do ficheiro. Faça um backup antes de importar se tiver dados nos dois dispositivos que quer preservar.
+          <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(245, 158, 11, 0.35); border-radius:10px; padding:10px 14px; font-size:12px; color:var(--text-secondary); line-height:1.55;">
+            ⚠️ <strong>Nota:</strong> Ao importar um backup, os dados actuais deste dispositivo são substituídos pelos do ficheiro (e sincronizados com a sua conta na nuvem se estiver ligado). Faça primeiro um backup se quiser preservar alterações recentes.
+          </div>
+        </div>
+
+        <!-- ABA BÍBLIA OFFLINE: DESCARREGAR VERSÕES PARA LEITURA SEM INTERNET -->
+        <div id="sync-panel-offline" class="sync-panel" style="display:none;">
+          <div style="background:var(--bg-surface-elevated); border-left:4px solid var(--accent-gold); padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="flex:1; min-width:220px;">
+              <strong style="color:var(--text-primary);">📥 Versões da Bíblia para Leitura Offline</strong>
+              <p style="margin:5px 0 0 0; color:var(--text-secondary); line-height:1.5;">
+                Descarregue as traduções desejadas para o armazenamento interno do dispositivo (66 livros completos). Depois de descarregadas, abrem instantaneamente mesmo em modo de avião ou sem Wi-Fi.
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-download-all-bibles-offline" style="white-space:nowrap;">
+              ⬇️ Descarregar Todas
+            </button>
+          </div>
+
+          <div id="offline-bible-versions-list" style="display:flex; flex-direction:column; gap:12px;">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+
+          <div id="offline-bible-global-note" style="margin-top:14px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+            💡 Cada versão completa ocupa cerca de 4 MB no armazenamento seguro do navegador (IndexedDB) e não ocupa espaço das suas notas.
           </div>
         </div>
 

@@ -9602,18 +9602,267 @@ function getChapterTitle(book, chapterNum) {
   return `${book.name} — Capítulo ${chapterNum}`;
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// MOTOR DE BÍBLIA OFFLINE (IndexedDB — Suporta todas as 4 versões inteiras)
+// ═══════════════════════════════════════════════════════════════════════
+const ASCD_BIBLE_IDB_NAME = 'ASCD_BibleOfflineDB';
+const ASCD_BIBLE_IDB_VERSION = 1;
+const ASCD_BIBLE_IDB_STORE = 'books';
+const ASCD_CDN_VERSION_MAP = {
+  nvi: 'NVI',
+  bpt: 'BPT',
+  ntlh: 'NTLH',
+  aa: 'ARA'
+};
+
+let _ascdBibleDbPromise = null;
+let _ascdPreferredBaseUrl = null;
+
+function openBibleOfflineDB() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (_ascdBibleDbPromise) return _ascdBibleDbPromise;
+
+  _ascdBibleDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(ASCD_BIBLE_IDB_NAME, ASCD_BIBLE_IDB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(ASCD_BIBLE_IDB_STORE)) {
+          const store = db.createObjectStore(ASCD_BIBLE_IDB_STORE, { keyPath: 'id' });
+          store.createIndex('versionId', 'versionId', { unique: false });
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => {
+        _ascdBibleDbPromise = null;
+        resolve(null);
+      };
+    } catch (_) {
+      _ascdBibleDbPromise = null;
+      resolve(null);
+    }
+  });
+  return _ascdBibleDbPromise;
+}
+
+async function getBookFromOfflineDB(versionId, usfm) {
+  const db = await openBibleOfflineDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(ASCD_BIBLE_IDB_STORE, 'readonly');
+      const req = tx.objectStore(ASCD_BIBLE_IDB_STORE).get(`${versionId}_${usfm}`);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveBookToOfflineDB(versionId, bookObj, bookData) {
+  const db = await openBibleOfflineDB();
+  if (!db || !bookData || !bookData.chapters) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(ASCD_BIBLE_IDB_STORE, 'readwrite');
+      tx.objectStore(ASCD_BIBLE_IDB_STORE).put({
+        id: `${versionId}_${bookObj.usfm}`,
+        versionId,
+        usfm: bookObj.usfm,
+        bookId: bookObj.id,
+        chapters: bookData.chapters,
+        savedAt: Date.now()
+      });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+async function getOfflineBibleStatus(versionId) {
+  const totalBooks = BIBLE_BOOKS.length;
+  const db = await openBibleOfflineDB();
+  if (!db) {
+    return { versionId, downloadedBooks: 0, totalBooks, isComplete: false, downloadedUsfms: new Set() };
+  }
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(ASCD_BIBLE_IDB_STORE, 'readonly');
+      const idx = tx.objectStore(ASCD_BIBLE_IDB_STORE).index('versionId');
+      const req = idx.getAllKeys(IDBKeyRange.only(versionId));
+      req.onsuccess = () => {
+        const keys = req.result || [];
+        const usfms = new Set(keys.map(k => String(k).slice(versionId.length + 1)));
+        const count = usfms.size;
+        resolve({
+          versionId,
+          downloadedBooks: count,
+          totalBooks,
+          isComplete: count >= totalBooks,
+          downloadedUsfms: usfms
+        });
+      };
+      req.onerror = () => resolve({ versionId, downloadedBooks: 0, totalBooks, isComplete: false, downloadedUsfms: new Set() });
+    } catch (_) {
+      resolve({ versionId, downloadedBooks: 0, totalBooks, isComplete: false, downloadedUsfms: new Set() });
+    }
+  });
+}
+
+async function getAllOfflineBibleStatuses() {
+  const result = {};
+  for (const ver of BIBLE_VERSIONS) {
+    result[ver.id] = await getOfflineBibleStatus(ver.id);
+  }
+  return result;
+}
+
+async function deleteOfflineBibleVersion(versionId) {
+  if (ASCD_BIBLE_CACHE[versionId]) {
+    delete ASCD_BIBLE_CACHE[versionId];
+  }
+  const db = await openBibleOfflineDB();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(ASCD_BIBLE_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(ASCD_BIBLE_IDB_STORE);
+      const idx = store.index('versionId');
+      const req = idx.openKeyCursor(IDBKeyRange.only(versionId));
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          store.delete(cursor.primaryKey);
+          cursor.continue();
+        }
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+async function fetchCanonicalBookData(versionId, bookObj, externalSignal) {
+  const cdnFolder = ASCD_CDN_VERSION_MAP[versionId] || 'NVI';
+  const baseUrls = [
+    './data/canonical',
+    'https://raw.githubusercontent.com/damarals/biblias/main/data/canonical',
+    'https://raw.githubusercontent.com/6rsrgcm54d-design/ascd-biblia-e-notas/main/data/canonical',
+    'https://raw.githubusercontent.com/6rsrgcm54d-design/ascd-app/main/data/canonical'
+  ];
+
+  // Priorizar a base URL que já respondeu com sucesso
+  if (_ascdPreferredBaseUrl) {
+    const idx = baseUrls.indexOf(_ascdPreferredBaseUrl);
+    if (idx > 0) {
+      baseUrls.splice(idx, 1);
+      baseUrls.unshift(_ascdPreferredBaseUrl);
+    }
+  }
+
+  for (const baseUrl of baseUrls) {
+    if (externalSignal && externalSignal.aborted) return null;
+    const url = `${baseUrl}/${cdnFolder}/${bookObj.usfm}.json`;
+    try {
+      const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      if (externalSignal) externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+
+      if (res.ok) {
+        const bookData = await res.json();
+        if (bookData && bookData.chapters) {
+          _ascdPreferredBaseUrl = baseUrl;
+          return bookData;
+        }
+      }
+    } catch (_) {
+      // continua para a próxima URL
+    }
+  }
+  return null;
+}
+
 /**
- * Resolvedor Assíncrono Principal de Capítulos Bíblicos com Suporte Multi-Versão
- * Carrega SEMPRE o capítulo COMPLETO com TODOS os versículos do 1º ao último.
- * 
- * 1. Verifica cache em memória (0ms).
- * 2. Verifica cache em localStorage (0ms, 100% offline).
- * 3. Se não estiver em cache, descarrega ficheiro canónico local ou CDN GitHub (BPT / NTLH / ARA)
- *    e armazena o livro completo para leituras instantâneas subsequentes.
- * 4. Fallback secundário via bible-api.com (para AA).
- * 5. Fallback curado local (BIBLE_TEXTS) e offline gracioso.
+ * Descarrega uma versão inteira da Bíblia (66 livros) para leitura 100% Offline em IndexedDB.
+ * Salta livros já descarregados (permite retomar instantaneamente).
  */
-async function getBibleChapterDataAsync(bookId, chapterNum, versionId = 'bpt') {
+async function downloadBibleVersionOffline(versionId, onProgress, abortSignal) {
+  const total = BIBLE_BOOKS.length;
+  const status = await getOfflineBibleStatus(versionId);
+  const existing = status.downloadedUsfms;
+  const pendingBooks = BIBLE_BOOKS.filter(b => !existing.has(b.usfm));
+
+  let completed = existing.size;
+  let failed = 0;
+
+  if (typeof onProgress === 'function') {
+    onProgress({ versionId, completed, total, currentBookName: pendingBooks[0]?.name || '', failed });
+  }
+
+  if (pendingBooks.length === 0) {
+    return { versionId, completed, total, failed: 0, aborted: false };
+  }
+
+  const concurrency = 5;
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < pendingBooks.length) {
+      if (abortSignal && abortSignal.aborted) return;
+      const bookObj = pendingBooks[nextIndex++];
+      const bookData = await fetchCanonicalBookData(versionId, bookObj, abortSignal);
+      if (abortSignal && abortSignal.aborted) return;
+
+      if (bookData) {
+        if (!ASCD_BIBLE_CACHE[versionId]) ASCD_BIBLE_CACHE[versionId] = {};
+        ASCD_BIBLE_CACHE[versionId][bookObj.usfm] = bookData;
+        await saveBookToOfflineDB(versionId, bookObj, bookData);
+        completed++;
+      } else {
+        failed++;
+      }
+
+      if (typeof onProgress === 'function') {
+        onProgress({ versionId, completed, total, currentBookName: bookObj.name, failed });
+      }
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < Math.min(concurrency, pendingBooks.length); i++) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+
+  return {
+    versionId,
+    completed,
+    total,
+    failed,
+    aborted: Boolean(abortSignal && abortSignal.aborted)
+  };
+}
+
+/**
+ * Carregador Principal de Capítulos Bíblicos (100% Completo - Todos os 66 Livros)
+ * 1. Verifica cache em memória (instantâneo).
+ * 2. Verifica IndexedDB offline (0ms, suporta todas as 4 Bíblias completas).
+ * 3. Verifica cache legado em localStorage.
+ * 4. Se não estiver em cache, descarrega livro completo (NVI / BPT / NTLH / ARA)
+ *    e guarda em IndexedDB para leitura offline permanente.
+ * 5. Fallback secundário via bible-api.com (para AA) e textos curados locais.
+ */
+async function getBibleChapterDataAsync(bookId, chapterNum, versionId = 'nvi') {
   const book = BIBLE_BOOKS.find(b => b.id === bookId) || BIBLE_BOOKS[0];
   const verObj = BIBLE_VERSIONS.find(v => v.id === versionId) || BIBLE_VERSIONS[0];
   const cacheKey = `ascd_bch_${versionId}_${book.id}_${chapterNum}`;
@@ -9634,7 +9883,27 @@ async function getBibleChapterDataAsync(bookId, chapterNum, versionId = 'bpt') {
     }
   }
 
-  // 2. Verificar cache no localStorage
+  // 2. Verificar cache Offline em IndexedDB (Livro completo)
+  try {
+    const idbBook = await getBookFromOfflineDB(versionId, book.usfm);
+    if (idbBook && idbBook.chapters) {
+      if (!ASCD_BIBLE_CACHE[versionId]) ASCD_BIBLE_CACHE[versionId] = {};
+      ASCD_BIBLE_CACHE[versionId][book.usfm] = idbBook;
+      const chData = idbBook.chapters.find(c => c.number === chapterNum);
+      if (chData && chData.verses && chData.verses.length > 0) {
+        return {
+          book: book.name,
+          chapter: chapterNum,
+          title: getChapterTitle(book, chapterNum),
+          version: versionId,
+          versionObj: verObj,
+          verses: chData.verses.map(v => ({ num: v.number || v.num, text: (v.text || '').trim() }))
+        };
+      }
+    }
+  } catch (_) {}
+
+  // 3. Verificar cache legado no localStorage
   try {
     const localCached = localStorage.getItem(cacheKey);
     if (localCached) {
@@ -9652,55 +9921,24 @@ async function getBibleChapterDataAsync(bookId, chapterNum, versionId = 'bpt') {
     }
   } catch (_) {}
 
-  // 3. Descarregar livro completo (NVI / BPT / NTLH / ARA)
-  const cdnVersionMap = {
-    nvi: 'NVI',
-    bpt: 'BPT',
-    ntlh: 'NTLH',
-    aa: 'ARA'
-  };
-  const cdnFolder = cdnVersionMap[versionId] || 'NVI';
+  // 4. Descarregar livro completo (NVI / BPT / NTLH / ARA) e guardar em IndexedDB
+  const bookData = await fetchCanonicalBookData(versionId, book, null);
+  if (bookData && bookData.chapters) {
+    if (!ASCD_BIBLE_CACHE[versionId]) ASCD_BIBLE_CACHE[versionId] = {};
+    ASCD_BIBLE_CACHE[versionId][book.usfm] = bookData;
+    saveBookToOfflineDB(versionId, book, bookData).catch(() => {});
 
-  const candidateUrls = [
-    `./data/canonical/${cdnFolder}/${book.usfm}.json`,
-    `https://raw.githubusercontent.com/damarals/biblias/main/data/canonical/${cdnFolder}/${book.usfm}.json`,
-    `https://raw.githubusercontent.com/6rsrgcm54d-design/ascd-biblia-e-notas/main/data/canonical/${cdnFolder}/${book.usfm}.json`,
-    `https://raw.githubusercontent.com/6rsrgcm54d-design/ascd-app/main/data/canonical/${cdnFolder}/${book.usfm}.json`
-  ];
-
-  for (const url of candidateUrls) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
-      if (res.ok) {
-        const bookData = await res.json();
-        if (bookData && bookData.chapters) {
-          if (!ASCD_BIBLE_CACHE[versionId]) ASCD_BIBLE_CACHE[versionId] = {};
-          ASCD_BIBLE_CACHE[versionId][book.usfm] = bookData;
-
-          const chData = bookData.chapters.find(c => c.number === chapterNum);
-          if (chData && chData.verses && chData.verses.length > 0) {
-            const verses = chData.verses.map(v => ({ num: v.number || v.num, text: (v.text || '').trim() }));
-            try {
-              localStorage.setItem(cacheKey, JSON.stringify({ verses }));
-            } catch (_) {}
-
-            return {
-              book: book.name,
-              chapter: chapterNum,
-              title: getChapterTitle(book, chapterNum),
-              version: versionId,
-              versionObj: verObj,
-              verses: verses
-            };
-          }
-        }
-      }
-    } catch (err) {
-      // continua para a próxima URL
+    const chData = bookData.chapters.find(c => c.number === chapterNum);
+    if (chData && chData.verses && chData.verses.length > 0) {
+      const verses = chData.verses.map(v => ({ num: v.number || v.num, text: (v.text || '').trim() }));
+      return {
+        book: book.name,
+        chapter: chapterNum,
+        title: getChapterTitle(book, chapterNum),
+        version: versionId,
+        versionObj: verObj,
+        verses: verses
+      };
     }
   }
 

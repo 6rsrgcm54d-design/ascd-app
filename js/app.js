@@ -4557,7 +4557,9 @@ function exportFullDatabaseForGoogleSheets() {
 /**
  * Abrir Modal de Sincronização com o Google Sheets
  */
-function openSheetsSyncModal() {
+let _switchSheetsModalTab = null;
+
+function openSheetsSyncModal(initialTab) {
   const modal = document.getElementById('sheets-sync-modal');
   if (!modal) return;
 
@@ -4577,61 +4579,85 @@ function openSheetsSyncModal() {
     statusEl.textContent = '';
   }
 
+  if (initialTab && typeof _switchSheetsModalTab === 'function') {
+    _switchSheetsModalTab(initialTab);
+  }
+
   modal.classList.add('open');
 }
 
 /**
- * Configurar eventos do Modal de Sincronização Google Sheets
+ * Configurar eventos do Modal de Sincronização, Backup & Bíblia Offline
  */
 function setupSheetsSyncModal() {
   const tabDirect = document.getElementById('tab-btn-sync-direct');
   const tabBackup = document.getElementById('tab-btn-sync-backup');
+  const tabOffline = document.getElementById('tab-btn-sync-offline');
   const tabSecurity = document.getElementById('tab-btn-sync-security');
   const tabCsv = document.getElementById('tab-btn-sync-csv');
 
   const panelDirect = document.getElementById('sync-panel-direct');
   const panelBackup = document.getElementById('sync-panel-backup');
+  const panelOffline = document.getElementById('sync-panel-offline');
   const panelSecurity = document.getElementById('sync-panel-security');
   const panelCsv = document.getElementById('sync-panel-csv');
 
-  const allTabs = [tabDirect, tabBackup, tabSecurity, tabCsv];
-  const allPanels = [panelDirect, panelBackup, panelSecurity, panelCsv];
+  const tabMap = {
+    direct:   { btn: tabDirect,   panel: panelDirect },
+    backup:   { btn: tabBackup,   panel: panelBackup },
+    offline:  { btn: tabOffline,  panel: panelOffline },
+    security: { btn: tabSecurity, panel: panelSecurity },
+    csv:      { btn: tabCsv,      panel: panelCsv }
+  };
 
-  function switchModalTab(activeBtn, activePanel) {
-    allTabs.forEach(btn => {
+  function switchModalTab(key) {
+    Object.values(tabMap).forEach(({ btn, panel }) => {
       if (btn) {
         btn.classList.remove('btn-primary');
         btn.classList.add('btn-secondary');
       }
-    });
-    allPanels.forEach(panel => {
       if (panel) {
         panel.style.display = 'none';
         panel.classList.remove('active');
       }
     });
 
-    if (activeBtn) {
-      activeBtn.classList.add('btn-primary');
-      activeBtn.classList.remove('btn-secondary');
+    const target = tabMap[key] || tabMap.direct;
+    if (target.btn) {
+      target.btn.classList.add('btn-primary');
+      target.btn.classList.remove('btn-secondary');
     }
-    if (activePanel) {
-      activePanel.style.display = 'block';
-      activePanel.classList.add('active');
+    if (target.panel) {
+      target.panel.style.display = 'block';
+      target.panel.classList.add('active');
+    }
+    if (key === 'offline') {
+      renderOfflineBibleManager();
     }
   }
 
-  if (tabDirect && panelDirect) {
-    tabDirect.addEventListener('click', () => switchModalTab(tabDirect, panelDirect));
+  _switchSheetsModalTab = switchModalTab;
+
+  if (tabDirect) tabDirect.addEventListener('click', () => switchModalTab('direct'));
+  if (tabBackup) tabBackup.addEventListener('click', () => switchModalTab('backup'));
+  if (tabOffline) tabOffline.addEventListener('click', () => switchModalTab('offline'));
+  if (tabSecurity) tabSecurity.addEventListener('click', () => switchModalTab('security'));
+  if (tabCsv) tabCsv.addEventListener('click', () => switchModalTab('csv'));
+
+  // Botões de acesso direto (Topbar e Leitor Bíblico)
+  const btnTopbarBackup = document.getElementById('btn-topbar-backup-offline');
+  if (btnTopbarBackup) {
+    btnTopbarBackup.addEventListener('click', () => openSheetsSyncModal('backup'));
   }
-  if (tabBackup && panelBackup) {
-    tabBackup.addEventListener('click', () => switchModalTab(tabBackup, panelBackup));
+
+  const btnOpenBibleOffline = document.getElementById('btn-open-bible-offline');
+  if (btnOpenBibleOffline) {
+    btnOpenBibleOffline.addEventListener('click', () => openSheetsSyncModal('offline'));
   }
-  if (tabSecurity && panelSecurity) {
-    tabSecurity.addEventListener('click', () => switchModalTab(tabSecurity, panelSecurity));
-  }
-  if (tabCsv && panelCsv) {
-    tabCsv.addEventListener('click', () => switchModalTab(tabCsv, panelCsv));
+
+  const btnDownloadAllOffline = document.getElementById('btn-download-all-bibles-offline');
+  if (btnDownloadAllOffline) {
+    btnDownloadAllOffline.addEventListener('click', () => downloadAllBibleVersionsOffline());
   }
 
   // Gestão de Alteração de Palavra-passe
@@ -4818,30 +4844,38 @@ function setupSheetsSyncModal() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// BACKUP COMPLETO — EXPORTAR / IMPORTAR ENTRE DISPOSITIVOS
+// BACKUP COMPLETO — EXPORTAR / IMPORTAR ENTRE DISPOSITIVOS (v2.0)
 // ═══════════════════════════════════════════════════════════════
 
 function exportFullBackup() {
   const backup = {
-    version: '1.0',
+    version: '2.0',
+    app: 'ASCD Notas',
     exportedAt: new Date().toISOString(),
-    device: navigator.userAgent.includes('iPad') || navigator.userAgent.includes('Macintosh') ? 'iPad/Mac' : 'Computador',
+    device: /iPad|Macintosh/i.test(navigator.userAgent) ? 'iPad/Mac' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Computador'),
     data: {
       notes: ASCD.notes || [],
       sermons: ASCD.sermons || [],
       journalEntries: ASCD.journalEntries || {},
       biblePageNotes: ASCD.biblePageNotes || {},
+      bibleTextHighlights: ASCD.bibleTextHighlights || {},
+      bibleVerseColors: ASCD.bibleVerseColors || {},
+      bibleMarginNotes: ASCD.bibleMarginNotes || {},
       devotionalFavorites: ASCD.devotionalFavorites || [],
+      deletedIds: ASCD.deletedIds || [],
       settings: {
-        bibleVersion: ASCD.currentBibleVersion || 'bpt',
-        theme: localStorage.getItem('ascd_theme') || 'light',
-        devotionalFontSize: ASCD.devotionalFontSize || 100
+        bibleVersion: ASCD.currentBibleVersion || 'nvi',
+        theme: localStorage.getItem('ascd_theme') || ASCD.theme || 'pergaminho',
+        devotionalFontSize: ASCD.devotionalFontSize || 100,
+        bibleFontSize: parseInt(localStorage.getItem('ascd_bible_font_size'), 10) || 17,
+        lastBibleBook: ASCD.currentBibleBook || 'sl',
+        lastBibleChapter: ASCD.currentBibleChapter || 23
       }
     }
   };
 
   const json = JSON.stringify(backup, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
 
   const dateStr = new Date().toISOString().slice(0, 10);
@@ -4851,22 +4885,27 @@ function exportFullBackup() {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 
-  // Mostrar info do backup
+  // Mostrar resumo detalhado do backup
   const info = document.getElementById('export-backup-info');
   if (info) {
-    const total = (ASCD.notes?.length || 0) + (ASCD.sermons?.length || 0) +
-                  Object.keys(ASCD.journalEntries || {}).length +
-                  Object.keys(ASCD.biblePageNotes || {}).length;
-    info.textContent = `✅ ${total} registos exportados — ${(json.length / 1024).toFixed(1)} KB`;
+    const nNotes = (ASCD.notes || []).length;
+    const nSermons = (ASCD.sermons || []).length;
+    const nJournal = Object.keys(ASCD.journalEntries || {}).length;
+    const nMargin = Object.values(ASCD.bibleMarginNotes || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+    const nHighlights = Object.keys(ASCD.bibleTextHighlights || {}).length + Object.keys(ASCD.bibleVerseColors || {}).length;
+    const sizeStr = json.length > 1024 * 1024
+      ? `${(json.length / (1024 * 1024)).toFixed(2)} MB`
+      : `${(json.length / 1024).toFixed(1)} KB`;
+    info.innerHTML = `✅ Guardado (${sizeStr}): ${nJournal} diário • ${nNotes} estudos • ${nSermons} sermões • ${nMargin} notas bíblicas • ${nHighlights} marcações`;
   }
-  showToast('📦 Backup exportado com sucesso! Transfira o ficheiro para o outro dispositivo.');
+  showToast('📦 Ficheiro de backup guardado com sucesso!');
 }
 
 function importFullBackup(file) {
   const status = document.getElementById('import-backup-status');
-  if (status) status.textContent = '⏳ A importar...';
+  if (status) status.textContent = '⏳ A ler ficheiro de backup...';
 
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -4874,62 +4913,103 @@ function importFullBackup(file) {
       const backup = JSON.parse(e.target.result);
 
       // Validar estrutura mínima
-      if (!backup.data) {
+      if (!backup || !backup.data || typeof backup.data !== 'object') {
         throw new Error('Ficheiro de backup inválido ou corrompido.');
       }
 
       const d = backup.data;
 
-      // Confirmar antes de substituir
-      const total = (d.notes?.length || 0) + (d.sermons?.length || 0) +
-                    Object.keys(d.journalEntries || {}).length +
-                    Object.keys(d.biblePageNotes || {}).length;
+      const nNotes = Array.isArray(d.notes) ? d.notes.length : 0;
+      const nSermons = Array.isArray(d.sermons) ? d.sermons.length : 0;
+      const nJournal = d.journalEntries ? Object.keys(d.journalEntries).length : 0;
+      const nMargin = d.bibleMarginNotes
+        ? Object.values(d.bibleMarginNotes).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0)
+        : 0;
+      const total = nNotes + nSermons + nJournal + nMargin + (d.biblePageNotes ? Object.keys(d.biblePageNotes).length : 0);
       const exportDate = backup.exportedAt ? new Date(backup.exportedAt).toLocaleString('pt-PT') : 'data desconhecida';
 
-      if (!confirm(`Importar backup de ${exportDate}?\n\n${total} registos serão restaurados.\n\nOs dados actuais deste dispositivo serão substituídos. Continuar?`)) {
+      if (!confirm(
+        `Importar backup de ${exportDate}?\n\n` +
+        `• Diário: ${nJournal} dias\n` +
+        `• Caderno de Estudos: ${nNotes} notas\n` +
+        `• Sermões: ${nSermons}\n` +
+        `• Notas na Margem da Bíblia: ${nMargin}\n\n` +
+        `Os dados actuais deste dispositivo serão substituídos. Continuar?`
+      )) {
         if (status) status.textContent = '⚠️ Importação cancelada.';
         return;
       }
 
-      // Restaurar dados
-      if (d.notes)             ASCD.notes = d.notes;
-      if (d.sermons)           ASCD.sermons = d.sermons;
-      if (d.journalEntries)    ASCD.journalEntries = d.journalEntries;
-      if (d.biblePageNotes)    ASCD.biblePageNotes = d.biblePageNotes;
-      if (d.devotionalFavorites) ASCD.devotionalFavorites = d.devotionalFavorites;
+      // Restaurar TODOS os dados
+      if (Array.isArray(d.notes)) ASCD.notes = d.notes;
+      if (Array.isArray(d.sermons)) ASCD.sermons = d.sermons;
+      if (d.journalEntries && typeof d.journalEntries === 'object') ASCD.journalEntries = d.journalEntries;
+      if (d.biblePageNotes && typeof d.biblePageNotes === 'object') ASCD.biblePageNotes = d.biblePageNotes;
+      if (d.bibleTextHighlights && typeof d.bibleTextHighlights === 'object') ASCD.bibleTextHighlights = d.bibleTextHighlights;
+      if (d.bibleVerseColors && typeof d.bibleVerseColors === 'object') ASCD.bibleVerseColors = d.bibleVerseColors;
+      if (d.bibleMarginNotes && typeof d.bibleMarginNotes === 'object') ASCD.bibleMarginNotes = d.bibleMarginNotes;
+      if (Array.isArray(d.devotionalFavorites)) ASCD.devotionalFavorites = d.devotionalFavorites;
+      if (Array.isArray(d.deletedIds)) ASCD.deletedIds = d.deletedIds;
 
       // Guardar tudo no localStorage
       try { localStorage.setItem('ascd_notes', JSON.stringify(ASCD.notes)); } catch (_) {}
       try { localStorage.setItem('ascd_sermons', JSON.stringify(ASCD.sermons)); } catch (_) {}
       try { localStorage.setItem('ascd_journal', JSON.stringify(ASCD.journalEntries)); } catch (_) {}
       try { localStorage.setItem('ascd_bible_page_notes', JSON.stringify(ASCD.biblePageNotes)); } catch (_) {}
+      try { localStorage.setItem('ascd_bible_text_highlights', JSON.stringify(ASCD.bibleTextHighlights)); } catch (_) {}
+      try { localStorage.setItem('ascd_verse_colors', JSON.stringify(ASCD.bibleVerseColors)); } catch (_) {}
+      try { localStorage.setItem('ascd_margin_notes', JSON.stringify(ASCD.bibleMarginNotes)); } catch (_) {}
       try { localStorage.setItem('ascd_devotional_favs', JSON.stringify(ASCD.devotionalFavorites)); } catch (_) {}
+      try { localStorage.setItem('ascd_deleted_ids', JSON.stringify(ASCD.deletedIds || [])); } catch (_) {}
 
       // Restaurar definições se existirem
-      if (d.settings) {
+      if (d.settings && typeof d.settings === 'object') {
         if (d.settings.theme) {
-          localStorage.setItem('ascd_theme', d.settings.theme);
+          const validTheme = ['pergaminho', 'claro', 'marinho'].includes(d.settings.theme) ? d.settings.theme : 'pergaminho';
+          localStorage.setItem('ascd_theme', validTheme);
+          if (typeof applyTheme === 'function') applyTheme(validTheme);
         }
         if (d.settings.bibleVersion) {
-          const v = ['nvi', 'bpt', 'ntlh', 'aa'].includes(d.settings.bibleVersion) ? d.settings.bibleVersion : 'bpt';
+          const v = ['nvi', 'bpt', 'ntlh', 'aa'].includes(d.settings.bibleVersion) ? d.settings.bibleVersion : 'nvi';
           ASCD.currentBibleVersion = v;
           localStorage.setItem('ascd_bible_version', v);
+          const verSel = document.getElementById('bible-version-select');
+          if (verSel) verSel.value = v;
+        }
+        if (d.settings.bibleFontSize) {
+          const fs = Math.min(28, Math.max(13, parseInt(d.settings.bibleFontSize, 10) || 17));
+          localStorage.setItem('ascd_bible_font_size', String(fs));
+        }
+        if (d.settings.lastBibleBook) {
+          ASCD.currentBibleBook = d.settings.lastBibleBook;
+          localStorage.setItem('ascd_last_bible_book', d.settings.lastBibleBook);
+        }
+        if (d.settings.lastBibleChapter) {
+          ASCD.currentBibleChapter = parseInt(d.settings.lastBibleChapter, 10) || 1;
+          localStorage.setItem('ascd_last_bible_chapter', String(ASCD.currentBibleChapter));
         }
       }
 
-      // Atualizar interface
+      // Atualizar todas as vistas
       renderNotesList();
       renderSermonsList();
       renderCalendar();
       renderJournalHistoryList();
+      if (typeof loadBibleChapter === 'function') {
+        loadBibleChapter(ASCD.currentBibleBook, ASCD.currentBibleChapter);
+      }
+
+      // Enviar para a nuvem se autenticado
+      if (typeof scheduleAutoSync === 'function') {
+        scheduleAutoSync();
+      }
 
       if (status) status.textContent = `✅ ${total} registos importados com sucesso!`;
-      showToast(`✅ Backup importado! ${total} registos restaurados. Dados prontos a usar.`);
+      showToast(`✅ Backup importado! ${total} registos restaurados.`);
 
-      // Fechar modal após 2 segundos
       setTimeout(() => {
         document.getElementById('sheets-sync-modal')?.classList.remove('open');
-      }, 2000);
+      }, 1800);
 
     } catch (err) {
       if (status) status.textContent = `❌ Erro: ${err.message}`;
@@ -4937,6 +5017,169 @@ function importFullBackup(file) {
     }
   };
   reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GESTOR DE DOWNLOAD DE BÍBLIAS OFFLINE (IndexedDB)
+// ═══════════════════════════════════════════════════════════════
+const _offlineDownloadControllers = {};
+
+async function renderOfflineBibleManager() {
+  const container = document.getElementById('offline-bible-versions-list');
+  if (!container || typeof BIBLE_VERSIONS === 'undefined' || typeof getAllOfflineBibleStatuses !== 'function') return;
+
+  const statuses = await getAllOfflineBibleStatuses();
+  container.innerHTML = '';
+
+  BIBLE_VERSIONS.forEach((ver) => {
+    const st = statuses[ver.id] || { downloadedBooks: 0, totalBooks: 66, isComplete: false };
+    const pct = Math.round((st.downloadedBooks / st.totalBooks) * 100);
+    const isDownloading = Boolean(_offlineDownloadControllers[ver.id]);
+
+    let statusBadgeHtml = '';
+    if (st.isComplete) {
+      statusBadgeHtml = `<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:700; background:rgba(16,185,129,0.16); color:#059669;">✅ 100% Offline (${st.downloadedBooks}/${st.totalBooks} livros)</span>`;
+    } else if (st.downloadedBooks > 0) {
+      statusBadgeHtml = `<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:700; background:rgba(245,158,11,0.16); color:#B45309;">⏳ Parcial (${st.downloadedBooks}/${st.totalBooks} livros)</span>`;
+    } else {
+      statusBadgeHtml = `<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600; background:rgba(100,116,139,0.14); color:var(--text-muted);">☁️ Apenas Online (0/${st.totalBooks})</span>`;
+    }
+
+    const card = document.createElement('div');
+    card.id = `offline-card-${ver.id}`;
+    card.style.cssText = 'background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;';
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:200px;">
+          <span class="bible-version-badge" style="font-size:12px; padding:4px 9px;">${ver.short}</span>
+          <div>
+            <div style="font-weight:700; font-size:14px; color:var(--text-primary);">${ver.name}</div>
+            <div style="margin-top:3px;" id="offline-badge-${ver.id}">${statusBadgeHtml}</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;" id="offline-actions-${ver.id}">
+          ${isDownloading ? `
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cancelOfflineBibleDownload('${ver.id}')" style="color:#DC2626; border-color:rgba(220,38,38,0.35);">
+              ✕ Cancelar
+            </button>
+          ` : `
+            ${!st.isComplete ? `
+              <button type="button" class="btn btn-primary btn-sm" onclick="startOfflineBibleDownload('${ver.id}')">
+                ${st.downloadedBooks > 0 ? '▶️ Retomar Download' : '⬇️ Descarregar Offline'}
+              </button>
+            ` : ''}
+            ${st.downloadedBooks > 0 ? `
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeOfflineBibleVersion('${ver.id}')" title="Apagar esta versão do armazenamento offline">
+                🗑️ Apagar
+              </button>
+            ` : ''}
+          `}
+        </div>
+      </div>
+      <div id="offline-progress-wrap-${ver.id}" style="display:${isDownloading ? 'block' : 'none'};">
+        <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-secondary); margin-bottom:5px;">
+          <span id="offline-progress-text-${ver.id}">A preparar download...</span>
+          <strong id="offline-progress-pct-${ver.id}">${pct}%</strong>
+        </div>
+        <div style="width:100%; height:7px; background:var(--border-subtle); border-radius:999px; overflow:hidden;">
+          <div id="offline-progress-bar-${ver.id}" style="width:${pct}%; height:100%; background:var(--accent-gold); border-radius:999px; transition:width 0.2s ease;"></div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+async function startOfflineBibleDownload(versionId) {
+  if (!navigator.onLine) {
+    showToast('⚠️ Precisa de ligação à Internet para descarregar a Bíblia offline.');
+    return;
+  }
+  if (_offlineDownloadControllers[versionId]) return;
+
+  const verObj = (BIBLE_VERSIONS || []).find(v => v.id === versionId);
+  const controller = new AbortController();
+  _offlineDownloadControllers[versionId] = controller;
+
+  await renderOfflineBibleManager();
+
+  const wrap = document.getElementById(`offline-progress-wrap-${versionId}`);
+  const txt = document.getElementById(`offline-progress-text-${versionId}`);
+  const pctEl = document.getElementById(`offline-progress-pct-${versionId}`);
+  const bar = document.getElementById(`offline-progress-bar-${versionId}`);
+  if (wrap) wrap.style.display = 'block';
+
+  try {
+    const result = await downloadBibleVersionOffline(
+      versionId,
+      ({ completed, total, currentBookName }) => {
+        const pct = Math.round((completed / total) * 100);
+        if (txt) txt.textContent = currentBookName ? `A guardar ${currentBookName}... (${completed}/${total} livros)` : `${completed}/${total} livros`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (bar) bar.style.width = `${pct}%`;
+      },
+      controller.signal
+    );
+
+    delete _offlineDownloadControllers[versionId];
+    await renderOfflineBibleManager();
+
+    if (result.aborted) {
+      showToast(`⏸️ Download de ${verObj?.short || versionId} pausado (${result.completed}/${result.total} livros guardados).`);
+    } else if (result.completed >= result.total) {
+      showToast(`✅ Bíblia ${verObj?.short || versionId} 100% disponível Offline!`);
+    } else {
+      showToast(`⚠️ ${verObj?.short || versionId}: ${result.completed}/${result.total} livros guardados. Pode tocar em "Retomar" para concluir.`);
+    }
+  } catch (err) {
+    delete _offlineDownloadControllers[versionId];
+    await renderOfflineBibleManager();
+    showToast('❌ Erro ao descarregar Bíblia offline: ' + err.message);
+  }
+}
+
+function cancelOfflineBibleDownload(versionId) {
+  const ctrl = _offlineDownloadControllers[versionId];
+  if (ctrl) {
+    ctrl.abort();
+  }
+}
+
+async function removeOfflineBibleVersion(versionId) {
+  const verObj = (BIBLE_VERSIONS || []).find(v => v.id === versionId);
+  if (!confirm(`Apagar os ficheiros offline da versão ${verObj?.short || versionId} (${verObj?.name || ''}) deste dispositivo?\n\nAs suas notas e sublinhados NÃO serão apagados.`)) {
+    return;
+  }
+  await deleteOfflineBibleVersion(versionId);
+  await renderOfflineBibleManager();
+  showToast(`🗑️ Cache offline de ${verObj?.short || versionId} removida.`);
+}
+
+async function downloadAllBibleVersionsOffline() {
+  if (!navigator.onLine) {
+    showToast('⚠️ Precisa de ligação à Internet para descarregar as Bíblias.');
+    return;
+  }
+  const btn = document.getElementById('btn-download-all-bibles-offline');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ A descarregar...';
+  }
+  try {
+    for (const ver of BIBLE_VERSIONS) {
+      const st = await getOfflineBibleStatus(ver.id);
+      if (!st.isComplete) {
+        await startOfflineBibleDownload(ver.id);
+      }
+    }
+    showToast('✅ Todas as versões da Bíblia estão prontas para leitura Offline!');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '⬇️ Descarregar Todas';
+    }
+  }
 }
 
 /**
