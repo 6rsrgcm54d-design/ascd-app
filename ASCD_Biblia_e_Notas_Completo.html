@@ -324,13 +324,14 @@ html, body {
 /* Área Principal de Conteúdo */
 .app-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
 
-/* Barra Superior (Topbar) */
+/* Barra Superior (Topbar) — Deslizável horizontalmente no iPad mesmo com barra lateral aberta */
 .app-topbar {
   height: calc(var(--header-height) + var(--safe-top));
   background: var(--bg-surface);
@@ -338,21 +339,41 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: var(--safe-top) max(20px, var(--safe-right)) 0 max(20px, var(--safe-left));
   flex-shrink: 0;
   z-index: 30;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.app-topbar::-webkit-scrollbar {
+  display: none;
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.topbar-actions > * {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-topbar-action {
@@ -17835,6 +17856,47 @@ function initAppSecurity() {
     });
   }
 
+  const OFFLINE_SESSION_KEY = 'ascd_offline_session_active';
+
+  function hasOfflineActiveSession() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_SESSION_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.uid);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function unlockInOfflineMode() {
+    lockScreen.classList.add('unlocked');
+    if (authError) authError.textContent = '';
+    const lockLabel = lockAppBtn?.querySelector('span');
+    if (lockLabel) lockLabel.textContent = 'Sair';
+    const badge = document.getElementById('sheets-autosync-badge');
+    if (badge) {
+      badge.innerHTML = '📶 <span style="font-weight:600;">Modo Offline</span>';
+    }
+  }
+
+  // Se o utilizador já tinha sessão iniciada no iPad/dispositivo (sem fazer logout) e está sem internet,
+  // desbloquear imediatamente para uso offline sem pedir credenciais!
+  if (!navigator.onLine && hasOfflineActiveSession()) {
+    unlockInOfflineMode();
+  }
+
+  // Permitir deslocamento horizontal da barra superior com roda do rato (além do deslize tátil no iPad)
+  const topbarEl = document.querySelector('.app-topbar');
+  if (topbarEl) {
+    topbarEl.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && topbarEl.scrollWidth > topbarEl.clientWidth) {
+        e.preventDefault();
+        topbarEl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
+
   // Inicializar Firebase Authentication no cliente
   if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
     try {
@@ -17843,22 +17905,46 @@ function initAppSecurity() {
       }
       ASCD_AUTH_INSTANCE = firebase.auth();
 
+      // Garantir persistência LOCAL por defeito para manter sessão ativa no iPad mesmo offline
+      ASCD_AUTH_INSTANCE.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
       ASCD_AUTH_INSTANCE.onAuthStateChanged((user) => {
         ASCD_CURRENT_USER = user || null;
         if (user) {
+          // Guardar marcador de sessão ativa local (só é apagado se o utilizador clicar em "Sair")
+          try {
+            localStorage.setItem(OFFLINE_SESSION_KEY, JSON.stringify({
+              uid: user.uid,
+              email: user.email || '',
+              ts: Date.now()
+            }));
+          } catch (_) {}
+
           lockScreen.classList.add('unlocked');
           if (authError) authError.textContent = '';
           const lockLabel = lockAppBtn?.querySelector('span');
           if (lockLabel) lockLabel.textContent = 'Sair';
-          // Sincronizacao bidirecional segura ao iniciar sessao:
-          // 1) Puxa novidades da nuvem e funde com os dados locais
-          // 2) Envia de volta quaisquer registos locais que ainda nao estejam na nuvem
-          pullFromCloud(true).then((pulled) => {
-            if (pulled !== false) {
-              executeCloudSync(true);
-            }
-          });
+
+          if (navigator.onLine) {
+            const badge = document.getElementById('sheets-autosync-badge');
+            if (badge) badge.innerHTML = '⚡ <span style="font-weight:600;">Nuvem Ativa</span>';
+            // Sincronizacao bidirecional segura ao iniciar sessao:
+            pullFromCloud(true).then((pulled) => {
+              if (pulled !== false) {
+                executeCloudSync(true);
+              }
+            });
+          } else {
+            unlockInOfflineMode();
+          }
         } else {
+          // Se estiver SEM internet e o utilizador não fez logout, manter desbloqueado em Modo Offline
+          if (!navigator.onLine && hasOfflineActiveSession()) {
+            unlockInOfflineMode();
+            return;
+          }
+          // Online sem utilizador autenticado -> limpar marcador e pedir login
+          try { localStorage.removeItem(OFFLINE_SESSION_KEY); } catch (_) {}
           lockScreen.classList.remove('unlocked');
           const lockLabel = lockAppBtn?.querySelector('span');
           if (lockLabel) lockLabel.textContent = 'Bloquear';
@@ -17867,17 +17953,44 @@ function initAppSecurity() {
           }, 150);
         }
       });
+
+      // Atualizar estado visual quando a ligação à internet cai ou volta
+      window.addEventListener('offline', () => {
+        const badge = document.getElementById('sheets-autosync-badge');
+        if (badge) badge.innerHTML = '📶 <span style="font-weight:600;">Modo Offline</span>';
+      });
+      window.addEventListener('online', () => {
+        const badge = document.getElementById('sheets-autosync-badge');
+        if (badge) badge.innerHTML = '⚡ <span style="font-weight:600;">Nuvem Ativa</span>';
+        if (ASCD_CURRENT_USER) {
+          syncAllNow(false);
+        }
+      });
     } catch (err) {
       console.error('Erro ao inicializar Firebase Auth:', err);
-      if (authError) authError.textContent = 'Configuração Firebase Auth pendente (verifique a Web API Key).';
+      if (!navigator.onLine && hasOfflineActiveSession()) {
+        unlockInOfflineMode();
+      } else if (authError) {
+        authError.textContent = 'Configuração Firebase Auth pendente (verifique a Web API Key).';
+      }
     }
   } else {
-    if (authError) authError.textContent = 'SDK Firebase Auth indisponível (verifique a ligação à Internet).';
+    // SDK Firebase não carregou (ex: abriu a app no iPad em modo de avião)
+    if (hasOfflineActiveSession()) {
+      unlockInOfflineMode();
+      window.addEventListener('online', () => {
+        showToast('📶 Ligação restabelecida! A sincronizar...');
+        setTimeout(() => window.location.reload(), 1200);
+      });
+    } else if (authError) {
+      authError.textContent = 'Sem ligação à Internet. Ligue-se uma primeira vez para iniciar sessão e ativar o modo offline.';
+    }
   }
 
   // Botão na barra superior para terminar sessão (Sign Out)
   if (lockAppBtn) {
     lockAppBtn.addEventListener('click', async () => {
+      try { localStorage.removeItem(OFFLINE_SESSION_KEY); } catch (_) {}
       if (ASCD_AUTH_INSTANCE && ASCD_CURRENT_USER) {
         try {
           await ASCD_AUTH_INSTANCE.signOut();

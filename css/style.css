@@ -297,13 +297,14 @@ html, body {
 /* Área Principal de Conteúdo */
 .app-content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
 
-/* Barra Superior (Topbar) */
+/* Barra Superior (Topbar) — Deslizável horizontalmente no iPad mesmo com barra lateral aberta */
 .app-topbar {
   height: calc(var(--header-height) + var(--safe-top));
   background: var(--bg-surface);
@@ -311,21 +312,41 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: var(--safe-top) max(20px, var(--safe-right)) 0 max(20px, var(--safe-left));
   flex-shrink: 0;
   z-index: 30;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.app-topbar::-webkit-scrollbar {
+  display: none;
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.topbar-actions > * {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-topbar-action {

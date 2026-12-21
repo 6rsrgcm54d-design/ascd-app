@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v53 com Backup Completo (.json) e Bíblia Offline (IndexedDB)
-const CACHE_NAME = 'ascd-cache-v53';
+// ASCD Service Worker - Versão v54 com Menu Superior Deslizável e Acesso 100% Offline sem Re-login
+const CACHE_NAME = 'ascd-cache-v54';
 const ASSETS = [
   './',
   './index.html',
@@ -13,10 +13,22 @@ const ASSETS = [
   './icons/icon-512.png'
 ];
 
+const EXTERNAL_CACHE_URLS = [
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'
+];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(ASSETS);
+      // Guardar também os scripts Firebase Auth em cache para funcionar em modo offline
+      for (const extUrl of EXTERNAL_CACHE_URLS) {
+        try {
+          const res = await fetch(extUrl, { mode: 'cors' });
+          if (res && res.ok) await cache.put(extUrl, res);
+        } catch (_) {}
+      }
     })
   );
   self.skipWaiting();
@@ -43,8 +55,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
-  // Ignorar pedidos a scripts externos ou APIs que não sejam do mesmo domínio
-  if (!e.request.url.startsWith(self.location.origin)) {
+  // Permitir cache apenas para o mesmo domínio ou para os scripts oficiais do Firebase SDK
+  const isSameOrigin = e.request.url.startsWith(self.location.origin);
+  const isCachedExternal = EXTERNAL_CACHE_URLS.includes(e.request.url);
+  if (!isSameOrigin && !isCachedExternal) {
     return;
   }
 
