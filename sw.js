@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v55 com Caixa Apple Pencil Ampliada (Caveat 24px) e Temas YouVersion & Notas
-const CACHE_NAME = 'ascd-cache-v55';
+// ASCD Service Worker - Versão v56 com Logo Dinâmico por Tema, Temas Carmim & Âmbar e Botão Nuvem Neutro
+const CACHE_NAME = 'ascd-cache-v56';
 const ASSETS = [
   './',
   './index.html',

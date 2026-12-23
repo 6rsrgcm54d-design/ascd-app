@@ -5859,16 +5859,18 @@ function updateSyncPillBadge(status, timeStr = '') {
   if (badge) {
     if (status === 'syncing') {
       badge.innerHTML = `🔄 <span style="font-weight:600;">A sincronizar...</span>`;
-      badge.style.color = 'var(--text-secondary)';
-      badge.style.background = 'var(--bg-surface-elevated)';
-      badge.style.borderColor = 'var(--accent-gold)';
+      badge.style.color = '';
+      badge.style.background = '';
+      badge.style.borderColor = '';
     } else if (status === 'success') {
-      badge.innerHTML = `⚡ <span style="color:#059669; font-weight:600;">Nuvem Ativa</span> ${timeStr ? `<small style="opacity:0.75; font-size:11px;">${timeStr}</small>` : ''}`;
-      badge.style.color = '#065F46';
-      badge.style.background = 'rgba(16, 185, 129, 0.08)';
-      badge.style.borderColor = '#10B981';
+      badge.innerHTML = `⚡ <span style="font-weight:600;">Nuvem Ativa</span> ${timeStr ? `<small style="opacity:0.7; font-size:11px;">${timeStr}</small>` : ''}`;
+      badge.style.color = '';
+      badge.style.background = '';
+      badge.style.borderColor = '';
     } else if (status === 'error') {
       badge.innerHTML = `⚠️ <span style="color:#DC2626; font-weight:600;">Erro na Nuvem</span>`;
+      badge.style.color = '';
+      badge.style.background = '';
       badge.style.borderColor = '#FCA5A5';
     }
   }

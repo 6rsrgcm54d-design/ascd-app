@@ -32,26 +32,26 @@
 
 :root,
 [data-theme="youversion"] {
-  /* Variáveis do Tema YouVersion (Padrão — tons quentes e limpos estilo App da Bíblia) */
-  --bg-app: #F6F4F0;
+  /* Variáveis do Tema Carmim (Padrão — tons bíblicos mais escuros e elegantes) */
+  --bg-app: #EFEBE4;
   --bg-surface: #FFFFFF;
   --bg-surface-elevated: #FFFFFF;
-  --bg-surface-hover: #ECE8E1;
-  --text-primary: #1F1D1A;
-  --text-secondary: #5B554E;
-  --text-muted: #8E867D;
+  --bg-surface-hover: #E5DFD5;
+  --text-primary: #1B1815;
+  --text-secondary: #524B44;
+  --text-muted: #847B72;
   
-  --border-color: #E4DFD7;
-  --border-subtle: #EFECE6;
-  --dot-paper-color: rgba(130, 118, 105, 0.24);
+  --border-color: #DCD4C8;
+  --border-subtle: #EAE4DA;
+  --dot-paper-color: rgba(120, 108, 95, 0.25);
   --margin-note-bg: #FFFFFF;
-  --margin-note-bg-active: #FAF8F5;
+  --margin-note-bg-active: #F9F6F1;
   
-  --primary: #B5332A;          /* Terracota / Vermelho Bíblia YouVersion */
-  --primary-hover: #962720;
-  --accent-gold: #B5332A;
-  --accent-gold-light: rgba(181, 51, 42, 0.11);
-  --accent-wine: #8F2420;
+  --primary: #8C231D;          /* Carmim Bíblico Escuro */
+  --primary-hover: #6E1A15;
+  --accent-gold: #8C231D;
+  --accent-gold-light: rgba(140, 35, 29, 0.12);
+  --accent-wine: #6E1A15;
   --accent-forest: #22543D;
   
   --font-serif: "New York", "Playfair Display", Georgia, "Times New Roman", serif;
@@ -4223,11 +4223,11 @@ body.ascd-printing #ascd-print-container .document-page .content {
 :root,
 [data-theme="youversion"] {
   --glass-bg: var(--bg-app);
-  --glass-pill-bg: rgba(255, 255, 255, 0.52);
+  --glass-pill-bg: rgba(255, 255, 255, 0.5);
   --glass-pill-hover: rgba(255, 255, 255, 0.78);
-  --glass-pill-border: rgba(110, 95, 82, 0.16);
-  --glass-active-bg: rgba(181, 51, 42, 0.13);
-  --glass-active-border: rgba(181, 51, 42, 0.36);
+  --glass-pill-border: rgba(100, 86, 74, 0.18);
+  --glass-active-bg: rgba(140, 35, 29, 0.15);
+  --glass-active-border: rgba(140, 35, 29, 0.42);
   --glass-sheen: rgba(255, 255, 255, 0.72);
 }
 
@@ -4325,15 +4325,33 @@ body {
   padding-right: 20px;
 }
 
-.brand-symbol {
+/* Logo dinâmico por tema: Carmim, Âmbar, Marinho e Azul/Branco original no Claro */
+.brand-symbol,
+[data-theme="youversion"] .brand-symbol {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #3BA4FF 0%, #0A7AFF 52%, #004BB5 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(10, 122, 255, 0.28);
+  background: linear-gradient(180deg, #A32D26 0%, #841F19 54%, #5E1410 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(132, 31, 25, 0.30);
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+[data-theme="notas"] .brand-symbol {
+  background: linear-gradient(180deg, #FFD43B 0%, #E6A600 54%, #BE8000 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(217, 155, 0, 0.30);
+}
+
+[data-theme="claro"] .brand-symbol {
+  background: linear-gradient(180deg, #3BA4FF 0%, #0A7AFF 52%, #004BB5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(10, 122, 255, 0.28);
+}
+
+[data-theme="marinho"] .brand-symbol {
+  background: linear-gradient(180deg, #274B7A 0%, #163052 54%, #0C1D35 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(12, 29, 53, 0.45);
 }
 
 /* Navegação lateral moderna estilo iPadOS 18 (alvos táteis confortáveis >= 44px) */
@@ -4714,8 +4732,8 @@ body {
       <div class="sidebar-footer">
         <div class="theme-selector-label">Aparência</div>
         <div class="theme-selector">
-          <button class="theme-opt-btn active" data-theme="youversion"><span class="theme-dot" style="background:#B5332A;"></span>YouVersion</button>
-          <button class="theme-opt-btn" data-theme="notas"><span class="theme-dot" style="background:#F5C518; border-color:#D99B00;"></span>Notas</button>
+          <button class="theme-opt-btn active" data-theme="youversion"><span class="theme-dot" style="background:#8C231D;"></span>Carmim</button>
+          <button class="theme-opt-btn" data-theme="notas"><span class="theme-dot" style="background:#F5C518; border-color:#C98A00;"></span>Âmbar</button>
           <button class="theme-opt-btn" data-theme="claro"><span class="theme-dot" style="background:#F8FAFC; border-color:#CBD5E1;"></span>Claro</button>
           <button class="theme-opt-btn" data-theme="marinho"><span class="theme-dot" style="background:#1E3A5F;"></span>Marinho</button>
         </div>
@@ -23650,16 +23668,18 @@ function updateSyncPillBadge(status, timeStr = '') {
   if (badge) {
     if (status === 'syncing') {
       badge.innerHTML = `🔄 <span style="font-weight:600;">A sincronizar...</span>`;
-      badge.style.color = 'var(--text-secondary)';
-      badge.style.background = 'var(--bg-surface-elevated)';
-      badge.style.borderColor = 'var(--accent-gold)';
+      badge.style.color = '';
+      badge.style.background = '';
+      badge.style.borderColor = '';
     } else if (status === 'success') {
-      badge.innerHTML = `⚡ <span style="color:#059669; font-weight:600;">Nuvem Ativa</span> ${timeStr ? `<small style="opacity:0.75; font-size:11px;">${timeStr}</small>` : ''}`;
-      badge.style.color = '#065F46';
-      badge.style.background = 'rgba(16, 185, 129, 0.08)';
-      badge.style.borderColor = '#10B981';
+      badge.innerHTML = `⚡ <span style="font-weight:600;">Nuvem Ativa</span> ${timeStr ? `<small style="opacity:0.7; font-size:11px;">${timeStr}</small>` : ''}`;
+      badge.style.color = '';
+      badge.style.background = '';
+      badge.style.borderColor = '';
     } else if (status === 'error') {
       badge.innerHTML = `⚠️ <span style="color:#DC2626; font-weight:600;">Erro na Nuvem</span>`;
+      badge.style.color = '';
+      badge.style.background = '';
       badge.style.borderColor = '#FCA5A5';
     }
   }
