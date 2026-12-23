@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v54 com Menu Superior Deslizável e Acesso 100% Offline sem Re-login
-const CACHE_NAME = 'ascd-cache-v54';
+// ASCD Service Worker - Versão v55 com Caixa Apple Pencil Ampliada (Caveat 24px) e Temas YouVersion & Notas
+const CACHE_NAME = 'ascd-cache-v55';
 const ASSETS = [
   './',
   './index.html',

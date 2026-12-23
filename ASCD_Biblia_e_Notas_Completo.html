@@ -30,35 +30,36 @@
    Design System & Estilos - Otimizado para iPadOS & Desktop
    ========================================================================== */
 
-:root {
-  /* Variáveis do Tema Pergaminho (Padrão) */
-  --bg-app: #F5EFE0;
-  --bg-surface: #FCF9F2;
+:root,
+[data-theme="youversion"] {
+  /* Variáveis do Tema YouVersion (Padrão — tons quentes e limpos estilo App da Bíblia) */
+  --bg-app: #F6F4F0;
+  --bg-surface: #FFFFFF;
   --bg-surface-elevated: #FFFFFF;
-  --bg-surface-hover: #F2E8D3;
-  --text-primary: #2A2118;
-  --text-secondary: #6B5E4F;
-  --text-muted: #9E8F7F;
+  --bg-surface-hover: #ECE8E1;
+  --text-primary: #1F1D1A;
+  --text-secondary: #5B554E;
+  --text-muted: #8E867D;
   
-  --border-color: #E2D3BE;
-  --border-subtle: #EDE3D4;
-  --dot-paper-color: rgba(139, 105, 65, 0.24);
-  --margin-note-bg: #FCF9F2;
-  --margin-note-bg-active: #F9F3E6;
+  --border-color: #E4DFD7;
+  --border-subtle: #EFECE6;
+  --dot-paper-color: rgba(130, 118, 105, 0.24);
+  --margin-note-bg: #FFFFFF;
+  --margin-note-bg-active: #FAF8F5;
   
-  --primary: #8B4513;          /* Marrom couro bíblico */
-  --primary-hover: #72360E;
-  --accent-gold: #C28E2C;      /* Dourado sacro */
-  --accent-gold-light: #F9EED9;
-  --accent-wine: #7E1D2D;
+  --primary: #B5332A;          /* Terracota / Vermelho Bíblia YouVersion */
+  --primary-hover: #962720;
+  --accent-gold: #B5332A;
+  --accent-gold-light: rgba(181, 51, 42, 0.11);
+  --accent-wine: #8F2420;
   --accent-forest: #22543D;
   
   --font-serif: "New York", "Playfair Display", Georgia, "Times New Roman", serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
   
-  --shadow-sm: 0 1px 3px rgba(42, 33, 24, 0.05);
-  --shadow-md: 0 4px 12px rgba(42, 33, 24, 0.08);
-  --shadow-lg: 0 10px 25px rgba(42, 33, 24, 0.12);
+  --shadow-sm: 0 1px 3px rgba(31, 29, 26, 0.05);
+  --shadow-md: 0 4px 12px rgba(31, 29, 26, 0.08);
+  --shadow-lg: 0 10px 25px rgba(31, 29, 26, 0.12);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -72,6 +73,28 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Tema Apple Notes (Amarelo Dourado e Branco Limpo) */
+[data-theme="notas"] {
+  --bg-app: #FAF9F5;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-hover: #FBF5DF;
+  --text-primary: #1C1C1E;
+  --text-secondary: #55555A;
+  --text-muted: #8E8E93;
+  --border-color: #E8E4D9;
+  --border-subtle: #F2EFE6;
+  --dot-paper-color: rgba(180, 145, 45, 0.24);
+  --margin-note-bg: #FFFFFF;
+  --margin-note-bg-active: #FFFDF5;
+  --primary: #C98A00;
+  --primary-hover: #A87200;
+  --accent-gold: #D99B00;
+  --accent-gold-light: rgba(245, 197, 24, 0.18);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.045);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="claro"] {
@@ -840,8 +863,9 @@ html, body {
   border: 1.5px solid var(--accent-gold);
   box-shadow: var(--shadow-md);
   z-index: 20;
-  resize: horizontal;
+  resize: both;
   overflow: auto;
+  min-width: 260px;
 }
 
 .margin-note-drag-handle {
@@ -1003,13 +1027,23 @@ html, body {
 }
 
 .margin-note-editor {
-  min-height: 28px;
-  font-size: 14px;
-  line-height: 1.55;
+  min-height: 36px;
+  font-size: 24px;
+  font-family: 'Caveat', cursive;
+  line-height: 1.35;
   color: var(--text-primary);
   outline: none;
   word-break: break-word;
   overflow-wrap: break-word;
+  padding: 2px 4px;
+  transition: min-height 0.18s ease, padding 0.18s ease;
+}
+
+/* Área ampla para escrita confortável com Apple Pencil (Scribble) quando a caixa está aberta/ativa */
+.margin-note-block.is-selected .margin-note-editor,
+.margin-note-block:focus-within .margin-note-editor {
+  min-height: 150px;
+  padding: 10px 8px;
 }
 
 .margin-note-editor:empty:before {
@@ -4186,14 +4220,25 @@ body.ascd-printing #ascd-print-container .document-page .content {
    APPLE DESIGN MODERNO PARA iPadOS 18 / macOS SEQUOIA
    Fundo unificado (menu esquerdo = área direita) em todos os 5 temas
    ========================================================================== */
-:root {
+:root,
+[data-theme="youversion"] {
   --glass-bg: var(--bg-app);
-  --glass-pill-bg: rgba(255, 255, 255, 0.36);
-  --glass-pill-hover: rgba(255, 255, 255, 0.56);
-  --glass-pill-border: rgba(139, 105, 65, 0.16);
-  --glass-active-bg: rgba(194, 142, 44, 0.18);
-  --glass-active-border: rgba(194, 142, 44, 0.42);
-  --glass-sheen: rgba(255, 255, 255, 0.55);
+  --glass-pill-bg: rgba(255, 255, 255, 0.52);
+  --glass-pill-hover: rgba(255, 255, 255, 0.78);
+  --glass-pill-border: rgba(110, 95, 82, 0.16);
+  --glass-active-bg: rgba(181, 51, 42, 0.13);
+  --glass-active-border: rgba(181, 51, 42, 0.36);
+  --glass-sheen: rgba(255, 255, 255, 0.72);
+}
+
+[data-theme="notas"] {
+  --glass-bg: #FAF9F5;
+  --glass-pill-bg: rgba(255, 255, 255, 0.6);
+  --glass-pill-hover: rgba(255, 255, 255, 0.86);
+  --glass-pill-border: rgba(180, 150, 60, 0.2);
+  --glass-active-bg: rgba(245, 197, 24, 0.22);
+  --glass-active-border: rgba(217, 155, 0, 0.48);
+  --glass-sheen: rgba(255, 255, 255, 0.9);
 }
 
 [data-theme="claro"] {
@@ -4441,8 +4486,8 @@ body {
 
 .theme-selector {
   display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   background: transparent !important;
   padding: 0 !important;
   border: none !important;
@@ -4669,7 +4714,8 @@ body {
       <div class="sidebar-footer">
         <div class="theme-selector-label">Aparência</div>
         <div class="theme-selector">
-          <button class="theme-opt-btn active" data-theme="pergaminho"><span class="theme-dot" style="background:#E8D8B9;"></span>Papiro</button>
+          <button class="theme-opt-btn active" data-theme="youversion"><span class="theme-dot" style="background:#B5332A;"></span>YouVersion</button>
+          <button class="theme-opt-btn" data-theme="notas"><span class="theme-dot" style="background:#F5C518; border-color:#D99B00;"></span>Notas</button>
           <button class="theme-opt-btn" data-theme="claro"><span class="theme-dot" style="background:#F8FAFC; border-color:#CBD5E1;"></span>Claro</button>
           <button class="theme-opt-btn" data-theme="marinho"><span class="theme-dot" style="background:#1E3A5F;"></span>Marinho</button>
         </div>
@@ -17759,7 +17805,7 @@ const ASCD = {
   currentBibleBook: 'sl',
   currentBibleChapter: 23,
   currentBibleVersion: 'nvi',
-  theme: 'pergaminho',
+  theme: 'youversion',
 
   // Caderno de Estudos Bíblicos
   notes: [],
@@ -18305,10 +18351,13 @@ function loadStoredData() {
       try { ASCD.bibleMarginNotes = JSON.parse(savedMarginNotes); } catch (_) { ASCD.bibleMarginNotes = {}; }
     }
 
-    // 5. Tema (apenas Papiro, Claro e Marinho)
+    // 5. Tema (YouVersion, Notas, Claro e Marinho)
     const savedTheme = localStorage.getItem('ascd_theme');
-    if (savedTheme && ['pergaminho', 'claro', 'marinho'].includes(savedTheme)) {
+    if (savedTheme && ['youversion', 'notas', 'claro', 'marinho'].includes(savedTheme)) {
       ASCD.theme = savedTheme;
+    } else if (savedTheme === 'pergaminho') {
+      ASCD.theme = 'youversion';
+      localStorage.setItem('ascd_theme', 'youversion');
     } else if (savedTheme === 'escuro' || savedTheme === 'grafite') {
       ASCD.theme = 'marinho';
       localStorage.setItem('ascd_theme', 'marinho');
@@ -19018,17 +19067,20 @@ function addMarginNote(leftOffset = 14, topOffset = 54) {
   const marginCol = document.getElementById('bible-margin-column');
   const colW = marginCol ? Math.max(1, marginCol.clientWidth) : 360;
   const anchor = computeVerseAnchorForTop(topOffset);
+  const defaultWidth = Math.max(280, Math.min(340, colW - 20));
+  const clampedLeft = Math.max(8, Math.min(leftOffset, Math.max(8, colW - defaultWidth - 10)));
 
   const note = {
     id: `mn-${Date.now()}`,
     html: '',
-    left: leftOffset,
-    leftRatio: Number((leftOffset / colW).toFixed(3)),
+    left: clampedLeft,
+    leftRatio: Number((clampedLeft / colW).toFixed(3)),
     top: topOffset,
     anchorVerse: anchor.anchorVerse,
     anchorOffsetRatio: anchor.anchorOffsetRatio,
-    width: 240,
-    fontSize: '14px',
+    width: defaultWidth,
+    fontFamily: "'Caveat', cursive",
+    fontSize: '24px',
     createdAt: new Date().toISOString()
   };
   ASCD.bibleMarginNotes[key].push(note);
@@ -19058,13 +19110,13 @@ function createMarginNoteBlock(note, index = 0) {
 
   const leftPos = typeof note.left === 'number' ? note.left : 14;
   const topPos = typeof note.top === 'number' ? note.top : (54 + index * 150);
-  const widthVal = typeof note.width === 'number' ? note.width : 240;
+  const widthVal = typeof note.width === 'number' ? note.width : 290;
   block.style.left = `${leftPos}px`;
   block.style.top = `${topPos}px`;
   block.style.width = `${widthVal}px`;
 
-  const currentSize = note.fontSize || '14px';
-  const currentFont = note.fontFamily || "'Plus Jakarta Sans', sans-serif";
+  const currentSize = note.fontSize || '24px';
+  const currentFont = note.fontFamily || "'Caveat', cursive";
   const verseBadgeText = note.anchorVerse ? `v.${note.anchorVerse}` : '';
 
   block.innerHTML = `
@@ -19074,10 +19126,10 @@ function createMarginNoteBlock(note, index = 0) {
     </div>
     <div class="margin-note-toolbar">
       <select class="margin-note-font-select margin-note-size-select" title="Tipo de fonte" style="max-width:92px;">
+        <option value="'Caveat', cursive" ${currentFont.includes('Caveat') ? 'selected' : ''}>Caveat</option>
         <option value="'Plus Jakarta Sans', sans-serif" ${currentFont.includes('Plus Jakarta') ? 'selected' : ''}>Jakarta</option>
         <option value="'Playfair Display', Georgia, serif" ${currentFont.includes('Playfair') ? 'selected' : ''}>Playfair</option>
         <option value="'Lora', Georgia, serif" ${currentFont.includes('Lora') ? 'selected' : ''}>Lora</option>
-        <option value="'Caveat', cursive" ${currentFont.includes('Caveat') ? 'selected' : ''}>Caveat</option>
         <option value="'Fira Code', monospace" ${currentFont.includes('Fira Code') ? 'selected' : ''}>Fira</option>
       </select>
       <select class="margin-note-size-select" title="Tamanho da letra">
@@ -19089,6 +19141,8 @@ function createMarginNoteBlock(note, index = 0) {
         <option value="18px" ${currentSize === '18px' ? 'selected' : ''}>18px</option>
         <option value="20px" ${currentSize === '20px' ? 'selected' : ''}>20px</option>
         <option value="24px" ${currentSize === '24px' ? 'selected' : ''}>24px</option>
+        <option value="28px" ${currentSize === '28px' ? 'selected' : ''}>28px</option>
+        <option value="32px" ${currentSize === '32px' ? 'selected' : ''}>32px</option>
       </select>
       <button type="button" class="margin-note-btn mn-bold" title="Negrito (Bold)"><b>B</b></button>
       <button type="button" class="margin-note-btn mn-italic" title="Itálico"><i>I</i></button>
@@ -22702,7 +22756,7 @@ function exportFullBackup() {
       deletedIds: ASCD.deletedIds || [],
       settings: {
         bibleVersion: ASCD.currentBibleVersion || 'nvi',
-        theme: localStorage.getItem('ascd_theme') || ASCD.theme || 'pergaminho',
+        theme: localStorage.getItem('ascd_theme') || ASCD.theme || 'youversion',
         devotionalFontSize: ASCD.devotionalFontSize || 100,
         bibleFontSize: parseInt(localStorage.getItem('ascd_bible_font_size'), 10) || 17,
         lastBibleBook: ASCD.currentBibleBook || 'sl',
@@ -22802,7 +22856,7 @@ function importFullBackup(file) {
       // Restaurar definições se existirem
       if (d.settings && typeof d.settings === 'object') {
         if (d.settings.theme) {
-          const validTheme = ['pergaminho', 'claro', 'marinho'].includes(d.settings.theme) ? d.settings.theme : 'pergaminho';
+          const validTheme = ['youversion', 'notas', 'claro', 'marinho'].includes(d.settings.theme) ? d.settings.theme : 'youversion';
           localStorage.setItem('ascd_theme', validTheme);
           if (typeof applyTheme === 'function') applyTheme(validTheme);
         }

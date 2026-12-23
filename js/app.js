@@ -14,7 +14,7 @@ const ASCD = {
   currentBibleBook: 'sl',
   currentBibleChapter: 23,
   currentBibleVersion: 'nvi',
-  theme: 'pergaminho',
+  theme: 'youversion',
 
   // Caderno de Estudos Bíblicos
   notes: [],
@@ -560,10 +560,13 @@ function loadStoredData() {
       try { ASCD.bibleMarginNotes = JSON.parse(savedMarginNotes); } catch (_) { ASCD.bibleMarginNotes = {}; }
     }
 
-    // 5. Tema (apenas Papiro, Claro e Marinho)
+    // 5. Tema (YouVersion, Notas, Claro e Marinho)
     const savedTheme = localStorage.getItem('ascd_theme');
-    if (savedTheme && ['pergaminho', 'claro', 'marinho'].includes(savedTheme)) {
+    if (savedTheme && ['youversion', 'notas', 'claro', 'marinho'].includes(savedTheme)) {
       ASCD.theme = savedTheme;
+    } else if (savedTheme === 'pergaminho') {
+      ASCD.theme = 'youversion';
+      localStorage.setItem('ascd_theme', 'youversion');
     } else if (savedTheme === 'escuro' || savedTheme === 'grafite') {
       ASCD.theme = 'marinho';
       localStorage.setItem('ascd_theme', 'marinho');
@@ -1273,17 +1276,20 @@ function addMarginNote(leftOffset = 14, topOffset = 54) {
   const marginCol = document.getElementById('bible-margin-column');
   const colW = marginCol ? Math.max(1, marginCol.clientWidth) : 360;
   const anchor = computeVerseAnchorForTop(topOffset);
+  const defaultWidth = Math.max(280, Math.min(340, colW - 20));
+  const clampedLeft = Math.max(8, Math.min(leftOffset, Math.max(8, colW - defaultWidth - 10)));
 
   const note = {
     id: `mn-${Date.now()}`,
     html: '',
-    left: leftOffset,
-    leftRatio: Number((leftOffset / colW).toFixed(3)),
+    left: clampedLeft,
+    leftRatio: Number((clampedLeft / colW).toFixed(3)),
     top: topOffset,
     anchorVerse: anchor.anchorVerse,
     anchorOffsetRatio: anchor.anchorOffsetRatio,
-    width: 240,
-    fontSize: '14px',
+    width: defaultWidth,
+    fontFamily: "'Caveat', cursive",
+    fontSize: '24px',
     createdAt: new Date().toISOString()
   };
   ASCD.bibleMarginNotes[key].push(note);
@@ -1313,13 +1319,13 @@ function createMarginNoteBlock(note, index = 0) {
 
   const leftPos = typeof note.left === 'number' ? note.left : 14;
   const topPos = typeof note.top === 'number' ? note.top : (54 + index * 150);
-  const widthVal = typeof note.width === 'number' ? note.width : 240;
+  const widthVal = typeof note.width === 'number' ? note.width : 290;
   block.style.left = `${leftPos}px`;
   block.style.top = `${topPos}px`;
   block.style.width = `${widthVal}px`;
 
-  const currentSize = note.fontSize || '14px';
-  const currentFont = note.fontFamily || "'Plus Jakarta Sans', sans-serif";
+  const currentSize = note.fontSize || '24px';
+  const currentFont = note.fontFamily || "'Caveat', cursive";
   const verseBadgeText = note.anchorVerse ? `v.${note.anchorVerse}` : '';
 
   block.innerHTML = `
@@ -1329,10 +1335,10 @@ function createMarginNoteBlock(note, index = 0) {
     </div>
     <div class="margin-note-toolbar">
       <select class="margin-note-font-select margin-note-size-select" title="Tipo de fonte" style="max-width:92px;">
+        <option value="'Caveat', cursive" ${currentFont.includes('Caveat') ? 'selected' : ''}>Caveat</option>
         <option value="'Plus Jakarta Sans', sans-serif" ${currentFont.includes('Plus Jakarta') ? 'selected' : ''}>Jakarta</option>
         <option value="'Playfair Display', Georgia, serif" ${currentFont.includes('Playfair') ? 'selected' : ''}>Playfair</option>
         <option value="'Lora', Georgia, serif" ${currentFont.includes('Lora') ? 'selected' : ''}>Lora</option>
-        <option value="'Caveat', cursive" ${currentFont.includes('Caveat') ? 'selected' : ''}>Caveat</option>
         <option value="'Fira Code', monospace" ${currentFont.includes('Fira Code') ? 'selected' : ''}>Fira</option>
       </select>
       <select class="margin-note-size-select" title="Tamanho da letra">
@@ -1344,6 +1350,8 @@ function createMarginNoteBlock(note, index = 0) {
         <option value="18px" ${currentSize === '18px' ? 'selected' : ''}>18px</option>
         <option value="20px" ${currentSize === '20px' ? 'selected' : ''}>20px</option>
         <option value="24px" ${currentSize === '24px' ? 'selected' : ''}>24px</option>
+        <option value="28px" ${currentSize === '28px' ? 'selected' : ''}>28px</option>
+        <option value="32px" ${currentSize === '32px' ? 'selected' : ''}>32px</option>
       </select>
       <button type="button" class="margin-note-btn mn-bold" title="Negrito (Bold)"><b>B</b></button>
       <button type="button" class="margin-note-btn mn-italic" title="Itálico"><i>I</i></button>
@@ -4957,7 +4965,7 @@ function exportFullBackup() {
       deletedIds: ASCD.deletedIds || [],
       settings: {
         bibleVersion: ASCD.currentBibleVersion || 'nvi',
-        theme: localStorage.getItem('ascd_theme') || ASCD.theme || 'pergaminho',
+        theme: localStorage.getItem('ascd_theme') || ASCD.theme || 'youversion',
         devotionalFontSize: ASCD.devotionalFontSize || 100,
         bibleFontSize: parseInt(localStorage.getItem('ascd_bible_font_size'), 10) || 17,
         lastBibleBook: ASCD.currentBibleBook || 'sl',
@@ -5057,7 +5065,7 @@ function importFullBackup(file) {
       // Restaurar definições se existirem
       if (d.settings && typeof d.settings === 'object') {
         if (d.settings.theme) {
-          const validTheme = ['pergaminho', 'claro', 'marinho'].includes(d.settings.theme) ? d.settings.theme : 'pergaminho';
+          const validTheme = ['youversion', 'notas', 'claro', 'marinho'].includes(d.settings.theme) ? d.settings.theme : 'youversion';
           localStorage.setItem('ascd_theme', validTheme);
           if (typeof applyTheme === 'function') applyTheme(validTheme);
         }
