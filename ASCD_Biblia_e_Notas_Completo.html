@@ -3868,7 +3868,7 @@ html, body {
   margin-top: 0;
   margin-bottom: 12px;
   color: #111827 !important;
-  border-bottom: 2px solid #D97706;
+  border-bottom: 2px solid var(--accent-gold);
   padding-bottom: 6px;
 }
 
@@ -3876,6 +3876,7 @@ html, body {
   font-size: 14px;
   line-height: 1.7;
   color: #1F2937 !important;
+  background: #FFFFFF !important;
 }
 
 .document-page img {
@@ -3948,7 +3949,7 @@ body.ascd-printing #ascd-print-container .document-page h2.title {
   margin-top: 0 !important;
   margin-bottom: 12px !important;
   color: #111827 !important;
-  border-bottom: 2px solid #D97706 !important;
+  border-bottom: 2px solid var(--accent-gold) !important;
   padding-bottom: 6px !important;
 }
 
@@ -3956,6 +3957,7 @@ body.ascd-printing #ascd-print-container .document-page .content {
   font-size: 14px !important;
   line-height: 1.7 !important;
   color: #1F2937 !important;
+  background: #FFFFFF !important;
 }
 
 @media print {
@@ -4023,7 +4025,7 @@ body.ascd-printing #ascd-print-container .document-page .content {
     margin-top: 0 !important;
     margin-bottom: 12px !important;
     color: #111827 !important;
-    border-bottom: 2px solid #D97706 !important;
+    border-bottom: 2px solid var(--accent-gold) !important;
     padding-bottom: 6px !important;
   }
 
@@ -4031,6 +4033,7 @@ body.ascd-printing #ascd-print-container .document-page .content {
     font-size: 14px !important;
     line-height: 1.7 !important;
     color: #1F2937 !important;
+    background: #FFFFFF !important;
   }
 
   #ascd-print-container .document-page img {
@@ -5061,9 +5064,6 @@ body {
                 <button class="btn btn-secondary" id="btn-toggle-select-sermons" title="Selecionar vários sermões para exportar ao mesmo tempo">
                   ☑️ Selecionar Vários
                 </button>
-                <button class="btn btn-secondary" id="btn-export-all-sermons-excel" title="Exportar todos os sermões para arquivo Excel">
-                  📊 Exportar Excel
-                </button>
                 <button class="btn btn-primary" id="btn-new-sermon">
                   + Novo Sermão
                 </button>
@@ -5079,7 +5079,6 @@ body {
               <span class="batch-counter" id="sermons-selected-counter">0 selecionados</span>
               <div style="display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap;">
                 <button class="btn btn-secondary btn-sm" id="btn-batch-sermons-doc">📄 Exportar DOC</button>
-                <button class="btn btn-secondary btn-sm" id="btn-batch-sermons-excel">📊 Exportar Excel</button>
                 <button class="btn btn-secondary btn-sm" id="btn-batch-sermons-pdf">🖨️ Exportar PDF</button>
                 <button class="btn btn-secondary btn-sm" id="btn-batch-sermons-del" style="color:#B91C1C; border-color:#F87171;">🗑️ Excluir</button>
               </div>
@@ -5142,9 +5141,6 @@ body {
                     <button class="btn-icon-subtle" id="btn-export-all-journal-pdf" title="Exportar todo o histórico do Diário para PDF">
                       🖨️ PDF
                     </button>
-                    <button class="btn-icon-subtle" id="btn-export-all-journal-excel" title="Exportar todo o histórico do Diário para Excel">
-                      📊 Excel
-                    </button>
                   </div>
                 </div>
 
@@ -5159,9 +5155,6 @@ body {
                     <div style="display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap;">
                       <button type="button" class="btn btn-secondary btn-sm" id="btn-batch-journal-pdf" title="Exportar dias selecionados para PDF">
                         🖨️ Exportar PDF
-                      </button>
-                      <button type="button" class="btn btn-secondary btn-sm" id="btn-batch-journal-excel" title="Exportar dias selecionados para Excel">
-                        📊 Exportar Excel
                       </button>
                       <button type="button" class="btn btn-secondary btn-sm" id="btn-batch-journal-del" style="color:#B91C1C; border-color:#F87171; padding:4px 8px; font-size:12px;" title="Excluir dias selecionados">
                         🗑️ Excluir
@@ -5341,9 +5334,6 @@ body {
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-export-journal-doc" title="Exportar para documento Word (.doc)">
                       📄 DOC
                     </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-export-journal-excel" title="Exportar para planilha Excel (.csv)">
-                      📊 Excel
-                    </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-export-journal-pdf" title="Exportar / Imprimir em PDF">
                       🖨️ PDF
                     </button>
@@ -5371,9 +5361,6 @@ body {
                 <button class="btn btn-secondary" id="btn-toggle-select-notes" title="Selecionar várias anotações para exportar ao mesmo tempo">
                   ☑️ Selecionar Várias
                 </button>
-                <button class="btn btn-secondary" id="btn-export-all-notes-excel" title="Exportar todas as notas para arquivo Excel">
-                  📊 Exportar Excel
-                </button>
                 <button class="btn btn-primary" id="btn-new-text-note">
                   + Nova Anotação
                 </button>
@@ -5389,7 +5376,6 @@ body {
               <span class="batch-counter" id="notes-selected-counter">0 selecionadas</span>
               <div style="display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap;">
                 <button class="btn btn-secondary btn-sm" id="btn-batch-notes-doc">📄 Exportar DOC</button>
-                <button class="btn btn-secondary btn-sm" id="btn-batch-notes-excel">📊 Exportar Excel</button>
                 <button class="btn btn-secondary btn-sm" id="btn-batch-notes-pdf">🖨️ Exportar PDF</button>
                 <button class="btn btn-secondary btn-sm" id="btn-batch-notes-del" style="color:#B91C1C; border-color:#F87171;">🗑️ Excluir</button>
               </div>
@@ -5627,7 +5613,6 @@ body {
         <div style="display:flex; gap:6px; align-items:center;">
           <span style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Exportar:</span>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-export-sermon-doc">📄 DOC</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-sermon-excel">📊 Excel</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-export-sermon-pdf">🖨️ PDF</button>
         </div>
 
@@ -5762,7 +5747,6 @@ body {
         <div style="display:flex; gap:6px; align-items:center;">
           <span style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Exportar:</span>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-export-note-doc">📄 DOC</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-note-excel">📊 Excel</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-export-note-pdf">🖨️ PDF</button>
         </div>
 
@@ -6017,7 +6001,7 @@ body {
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="btn-modal-save-pdf" style="background:#D97706; border-color:#B45309; font-weight:700; padding:9px 18px; font-size:14px; display:inline-flex; align-items:center; gap:8px; border-radius:8px; box-shadow:0 2px 6px rgba(217,119,6,0.3);">
+          <button type="button" class="btn btn-primary" id="btn-modal-save-pdf" style="background:var(--primary); border-color:var(--primary); font-weight:700; padding:9px 18px; font-size:14px; display:inline-flex; align-items:center; gap:8px; border-radius:8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>📄 Guardar em PDF</span>
           </button>
@@ -20595,7 +20579,6 @@ function renderNotesList(filterQuery = '') {
           
           <div class="card-export-mini-group" onclick="event.stopPropagation()">
             <button class="btn-mini-export" title="Exportar para DOC" onclick="exportNoteById('${n.id}', 'doc')">DOC</button>
-            <button class="btn-mini-export" title="Exportar para Excel" onclick="exportNoteById('${n.id}', 'excel')">Excel</button>
             <button class="btn-mini-export" title="Exportar para PDF" onclick="exportNoteById('${n.id}', 'pdf')">PDF</button>
             <button class="btn-icon-subtle" onclick="deleteNote(event, '${n.id}')" title="Excluir Nota" style="margin-left: 4px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
@@ -20914,7 +20897,6 @@ function renderSermonsList(filterQuery = '') {
           
           <div class="card-export-mini-group" onclick="event.stopPropagation()">
             <button class="btn-mini-export" title="Exportar para DOC" onclick="exportSermonById('${s.id}', 'doc')">DOC</button>
-            <button class="btn-mini-export" title="Exportar para Excel" onclick="exportSermonById('${s.id}', 'excel')">Excel</button>
             <button class="btn-mini-export" title="Exportar para PDF" onclick="exportSermonById('${s.id}', 'pdf')">PDF</button>
             <button class="btn-icon-subtle" onclick="deleteSermon(event, '${s.id}')" title="Excluir Sermão" style="margin-left: 4px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
@@ -22204,6 +22186,72 @@ function toggleSplitScreen() {
  */
 
 /**
+ * Paleta de cores para exportação (PDF e DOC) sincronizada com o tema ativo da aplicação.
+ * Mantém SEMPRE fundo branco (#FFFFFF) no papel e no texto.
+ */
+function getExportThemePalette() {
+  const theme = document.documentElement.getAttribute('data-theme') || ASCD.theme || 'youversion';
+  const palettes = {
+    youversion: { accent: '#8C231D', accentDark: '#6E1A15', tintBg: '#FAF3F2', border: '#E4CAC8' },
+    notas:      { accent: '#C98A00', accentDark: '#8F6200', tintBg: '#FEF9E7', border: '#F0DC9B' },
+    claro:      { accent: '#0071E3', accentDark: '#004BB5', tintBg: '#EFF6FF', border: '#BFDBFE' },
+    marinho:    { accent: '#1E3A5F', accentDark: '#132743', tintBg: '#EEF2F7', border: '#C5D3E3' }
+  };
+  return palettes[theme] || palettes.youversion;
+}
+
+/**
+ * Limpa fundos escuros/indesejados do HTML exportado mantendo o texto sobre fundo branco,
+ * preservando apenas os 4 realces de marcador (verde, amarelo, vermelho, azul claros).
+ */
+function cleanHtmlForWhiteBgExport(html) {
+  if (!html) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  const allowedHighlights = [
+    'rgb(187, 247, 208)', '#bbf7d0',
+    'rgb(254, 240, 138)', '#fef08a',
+    'rgb(254, 205, 211)', '#fecdd3',
+    'rgb(186, 230, 253)', '#bae6fd'
+  ];
+  tmp.querySelectorAll('*').forEach((el) => {
+    const bg = (el.style && el.style.backgroundColor || '').trim().toLowerCase();
+    if (bg && !allowedHighlights.includes(bg) && !el.classList.contains('study-stamp-pill')) {
+      el.style.backgroundColor = 'transparent';
+    }
+    if (el.style && el.style.background && !el.classList.contains('study-stamp-pill')) {
+      const bgShort = el.style.background.trim().toLowerCase();
+      if (!allowedHighlights.some(c => bgShort.includes(c))) {
+        el.style.background = 'transparent';
+      }
+    }
+    const col = (el.style && el.style.color || '').trim().toLowerCase();
+    if (col === 'rgb(241, 245, 249)' || col === '#f1f5f9' || col === 'rgb(255, 255, 255)' || col === '#ffffff' || col === 'white') {
+      el.style.color = '#1C1C1E';
+    }
+  });
+  return tmp.innerHTML;
+}
+
+/**
+ * Monta metadados limpos sem repetir Tipo/Categoria.
+ */
+function buildCleanExportMetaLines(item, fallbackType = '') {
+  const dateStr = item.date ? formatDateShort(item.date) : new Date().toLocaleDateString('pt-PT');
+  const lines = [];
+  const label = item.category || item.type || fallbackType;
+  if (label) {
+    lines.push(`<span><strong>${escapeHtml(label)}</strong></span> &nbsp;•&nbsp; <span><strong>Data:</strong> ${escapeHtml(dateStr)}</span>`);
+  } else {
+    lines.push(`<span><strong>Data:</strong> ${escapeHtml(dateStr)}</span>`);
+  }
+  if (item.preacher) lines.push(`<div><strong>Pregador / Orador:</strong> ${escapeHtml(item.preacher)}</div>`);
+  if (item.passage) lines.push(`<div><strong>Passagem Bíblica:</strong> ${escapeHtml(item.passage)}</div>`);
+  if (item.verse) lines.push(`<div><strong>Passagem / Tema:</strong> ${escapeHtml(item.verse)}</div>`);
+  return lines.join('');
+}
+
+/**
  * Exportar um único registro para documento Word (.doc)
  */
 function exportToDoc(item, typeName = 'Registro') {
@@ -22211,7 +22259,7 @@ function exportToDoc(item, typeName = 'Registro') {
 }
 
 /**
- * Exportar múltiplos registros selecionados para um único documento Word (.doc)
+ * Exportar múltiplos registros selecionados para documento Word (.doc) compatível com Word, Pages e Google Docs
  */
 function exportBatchToDoc(items, typeName = 'Registros', filename = 'ASCD_Export') {
   if (!items || items.length === 0) {
@@ -22219,25 +22267,19 @@ function exportBatchToDoc(items, typeName = 'Registros', filename = 'ASCD_Export
     return;
   }
 
-  const itemsHtml = items.map((item, index) => {
-    const dateStr = item.date ? formatDateShort(item.date) : new Date().toLocaleDateString('pt-BR');
-    
-    let metaHtml = `
-      <p><strong>Tipo:</strong> ${item.type || typeName}</p>
-      <p><strong>Data:</strong> ${dateStr}</p>
-    `;
+  const pal = getExportThemePalette();
 
-    if (item.preacher) metaHtml += `<p><strong>Pregador:</strong> ${item.preacher}</p>`;
-    if (item.passage) metaHtml += `<p><strong>Passagem Bíblica:</strong> ${item.passage}</p>`;
-    if (item.category) metaHtml += `<p><strong>Categoria:</strong> ${item.category}</p>`;
-    if (item.verse) metaHtml += `<p><strong>Passagem / Tema:</strong> ${item.verse}</p>`;
+  const itemsHtml = items.map((item, index) => {
+    const metaHtml = buildCleanExportMetaLines(item, typeName);
+    const cleanContent = cleanHtmlForWhiteBgExport(item.content || '');
+    const cleanPrayer = cleanHtmlForWhiteBgExport(item.prayer || '');
 
     let prayerHtml = '';
-    if (item.prayer && stripHtml(item.prayer).trim()) {
+    if (cleanPrayer && stripHtml(cleanPrayer).trim()) {
       prayerHtml = `
-        <div style="margin-top: 16px; background-color: #FEF3C7; border-left: 4px solid #D97706; padding: 10px 14px;">
-          <h4 style="margin:0 0 6px 0; color:#92400E;">🙏 Motivos de Oração & Intercessão:</h4>
-          <div>${item.prayer}</div>
+        <div style="margin-top: 14pt; background-color: #FFFFFF; border-left: 3pt solid ${pal.accent}; padding: 8pt 12pt;">
+          <p style="margin:0 0 6pt 0; color:${pal.accentDark}; font-weight:bold; font-size:11pt;">Devocional:</p>
+          <div style="background-color:#FFFFFF; color:#1C1C1E;">${cleanPrayer}</div>
         </div>
       `;
     }
@@ -22245,79 +22287,92 @@ function exportBatchToDoc(items, typeName = 'Registros', filename = 'ASCD_Export
     let tasksHtml = '';
     if (item.tasks && item.tasks.length > 0) {
       tasksHtml = `
-        <div style="margin-top: 16px; background-color: #F3F4F6; border-left: 4px solid #4B5563; padding: 10px 14px;">
-          <h4 style="margin:0 0 6px 0; color:#1F2937;">📋 O que Fazer Nesse Dia:</h4>
-          <ul style="margin:0; padding-left:20px;">
-            ${item.tasks.map(t => `<li>[${t.done ? 'X' : ' '}] ${escapeHtml(t.text)}</li>`).join('')}
+        <div style="margin-top: 14pt; background-color: #FFFFFF; border-left: 3pt solid ${pal.accent}; padding: 8pt 12pt;">
+          <p style="margin:0 0 6pt 0; color:${pal.accentDark}; font-weight:bold; font-size:11pt;">O que Fazer / Metas:</p>
+          <ul style="margin:0; padding-left:18pt; color:#1C1C1E;">
+            ${item.tasks.map(t => `<li style="margin-bottom:3pt;">[${t.done ? 'X' : ' '}] ${escapeHtml(t.text)}</li>`).join('')}
           </ul>
         </div>
       `;
     }
 
+    let attachmentsHtml = '';
+    if (Array.isArray(item.attachments) && item.attachments.length > 0) {
+      const attItems = item.attachments.map(att => {
+        if (att.isImage && att.dataUrl) {
+          return `<p style="margin:8pt 0;"><img src="${att.dataUrl}" width="480" style="max-width:100%; height:auto;"><br><span style="font-size:9pt; color:#666666;">${escapeHtml(att.name)}</span></p>`;
+        }
+        return `<p style="margin:4pt 0; font-size:10pt; color:#333333;">• Anexo: ${escapeHtml(att.name)}</p>`;
+      }).join('');
+      attachmentsHtml = `<div style="margin-top:14pt; border-top:1pt solid ${pal.border}; padding-top:8pt;">${attItems}</div>`;
+    }
+
     const isLast = index === items.length - 1;
-    const pageBreak = isLast ? '' : '<div style="page-break-after: always; margin-bottom: 40px; border-bottom: 2px dashed #CBD5E1; padding-bottom: 30px;"></div>';
+    const pageBreak = isLast ? '' : '<br clear="all" style="page-break-before:always;" />';
 
     return `
-      <div class="doc-entry">
-        <h1>${item.title || 'Anotação ASCD'}</h1>
-        <div class="meta-box">
+      <div style="background-color:#FFFFFF; color:#1C1C1E;">
+        <h1 style="font-size:18pt; color:${pal.accentDark}; border-bottom:2pt solid ${pal.accent}; padding-bottom:6pt; margin:0 0 10pt 0; font-family:Georgia, 'Times New Roman', serif;">${escapeHtml(item.title || 'Anotação ASCD')}</h1>
+        <div style="background-color:${pal.tintBg}; border-left:3pt solid ${pal.accent}; padding:8pt 12pt; margin-bottom:14pt; font-size:10pt; color:#374151;">
           ${metaHtml}
         </div>
         ${prayerHtml}
         ${tasksHtml}
-        <div style="margin-top: 16px;">
-          ${item.content || '<p><em>Nenhum texto adicional gravado.</em></p>'}
+        <div style="margin-top:12pt; background-color:#FFFFFF; color:#1C1C1E; font-size:11.5pt; line-height:1.6;">
+          ${cleanContent || '<p><em>Nenhum texto adicional gravado.</em></p>'}
         </div>
+        ${attachmentsHtml}
       </div>
       ${pageBreak}
     `;
   }).join('');
 
-  const docHtml = `
-    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-    <head>
-      <meta charset='utf-8'>
-      <title>${filename}</title>
-      <style>
-        body {
-          font-family: 'Georgia', 'Times New Roman', serif;
-          font-size: 12pt;
-          line-height: 1.6;
-          color: #262626;
-          margin: 40px;
-        }
-        h1 {
-          font-size: 20pt;
-          color: #1A1A1A;
-          border-bottom: 2px solid #D97706;
-          padding-bottom: 8px;
-          margin-bottom: 12px;
-        }
-        .meta-box {
-          background-color: #FEF3C7;
-          border-left: 4px solid #D97706;
-          padding: 8px 14px;
-          margin-bottom: 18px;
-          font-size: 10.5pt;
-        }
-        blockquote {
-          background-color: #F3F4F6;
-          border-left: 3px solid #9CA3AF;
-          padding: 8px 14px;
-          font-style: italic;
-          margin: 14px 0;
-        }
-      </style>
-    </head>
-    <body>
-      ${itemsHtml}
-    </body>
-    </html>
-  `;
+  const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>${escapeHtml(filename)}</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page WordSection1 {
+      size: 21.0cm 29.7cm;
+      margin: 2.0cm 2.0cm 2.0cm 2.0cm;
+    }
+    div.WordSection1 { page: WordSection1; }
+    body {
+      background-color: #FFFFFF;
+      color: #1C1C1E;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 11.5pt;
+      line-height: 1.6;
+      margin: 0;
+    }
+    p { margin: 0 0 8pt 0; background-color: #FFFFFF; }
+    img { max-width: 100%; height: auto; }
+    figure { margin: 10pt 0; padding: 0; background-color: #FFFFFF; }
+    figcaption { font-size: 9pt; color: #666666; }
+  </style>
+</head>
+<body bgcolor="#FFFFFF">
+  <div class="WordSection1">
+    ${itemsHtml}
+  </div>
+</body>
+</html>`;
 
-  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
   triggerDownload(blob, `${cleanFilename(filename)}.doc`);
-  showToast(`📄 Documento Word (.doc) com ${items.length} registro(s) exportado!`);
+  showToast(`📄 Documento Word (.doc) exportado com sucesso!`);
 }
 
 /**
@@ -23790,25 +23845,25 @@ function exportBatchToPdf(items, title = 'Registros ASCD') {
     return;
   }
 
-  const itemsHtml = items.map((item, index) => {
-    const dateStr = item.date ? formatDateShort(item.date) : new Date().toLocaleDateString('pt-BR');
-    
-    let metaHtml = `
-      <div style="font-size: 13px; color: #4B5563; margin-bottom: 16px; line-height: 1.6; background:#FEF3C7; border-left:4px solid #D97706; padding:8px 12px; border-radius:4px;">
-        <div><strong>Tipo:</strong> ${item.type || 'Registro'} &nbsp;|&nbsp; <strong>Data:</strong> ${dateStr}</div>
-        ${item.preacher ? `<div><strong>Pregador / Orador:</strong> ${item.preacher}</div>` : ''}
-        ${item.passage ? `<div><strong>Passagem Bíblica:</strong> ${item.passage}</div>` : ''}
-        ${item.category ? `<div><strong>Categoria:</strong> ${item.category}</div>` : ''}
-        ${item.verse ? `<div><strong>Passagem / Tema:</strong> ${item.verse}</div>` : ''}
+  const pal = getExportThemePalette();
+
+  const itemsHtml = items.map((item) => {
+    const metaLines = buildCleanExportMetaLines(item, '');
+    const cleanContent = cleanHtmlForWhiteBgExport(item.content || '');
+    const cleanPrayer = cleanHtmlForWhiteBgExport(item.prayer || '');
+
+    const metaHtml = `
+      <div style="font-size: 13px; color: #374151; margin-bottom: 16px; line-height: 1.6; background:${pal.tintBg}; border-left:4px solid ${pal.accent}; padding:8px 12px; border-radius:4px;">
+        ${metaLines}
       </div>
     `;
 
     let prayerHtml = '';
-    if (item.prayer && stripHtml(item.prayer).trim()) {
+    if (cleanPrayer && stripHtml(cleanPrayer).trim()) {
       prayerHtml = `
-        <div style="margin-top: 14px; background: #FDF4E3; border-left: 4px solid #B45309; padding: 10px 14px; border-radius: 4px;">
-          <h4 style="margin:0 0 6px 0; color:#78350F; font-size:14px;">🙏 Motivos de Oração & Intercessão:</h4>
-          <div>${item.prayer}</div>
+        <div style="margin-top: 14px; background: #FFFFFF; border-left: 4px solid ${pal.accent}; padding: 10px 14px; border-radius: 4px;">
+          <h4 style="margin:0 0 6px 0; color:${pal.accentDark}; font-size:14px;">Devocional:</h4>
+          <div style="background:#FFFFFF; color:#1C1C1E;">${cleanPrayer}</div>
         </div>
       `;
     }
@@ -23816,9 +23871,9 @@ function exportBatchToPdf(items, title = 'Registros ASCD') {
     let tasksHtml = '';
     if (item.tasks && item.tasks.length > 0) {
       tasksHtml = `
-        <div style="margin-top: 14px; background: #F3F4F6; border-left: 4px solid #4B5563; padding: 10px 14px; border-radius: 4px;">
-          <h4 style="margin:0 0 6px 0; color:#1F2937; font-size:14px;">📋 O que Fazer Nesse Dia:</h4>
-          <ul style="margin:0; padding-left:20px; font-size:13px;">
+        <div style="margin-top: 14px; background: #FFFFFF; border-left: 4px solid ${pal.accent}; padding: 10px 14px; border-radius: 4px;">
+          <h4 style="margin:0 0 6px 0; color:${pal.accentDark}; font-size:14px;">O que Fazer / Metas:</h4>
+          <ul style="margin:0; padding-left:20px; font-size:13px; color:#1C1C1E;">
             ${item.tasks.map(t => `<li style="margin-bottom:3px;">${t.done ? '☑️' : '◻️'} ${escapeHtml(t.text)}</li>`).join('')}
           </ul>
         </div>
@@ -23826,13 +23881,13 @@ function exportBatchToPdf(items, title = 'Registros ASCD') {
     }
 
     return `
-      <div class="document-page">
-        <h2 class="title">${item.title || 'Anotação'}</h2>
+      <div class="document-page" style="background:#FFFFFF !important; color:#1C1C1E !important;">
+        <h2 class="title" style="color:${pal.accentDark} !important; border-bottom:2px solid ${pal.accent} !important;">${escapeHtml(item.title || 'Anotação')}</h2>
         ${metaHtml}
         ${prayerHtml}
         ${tasksHtml}
-        <div class="content" style="margin-top:14px;">
-          ${item.content || '<p><em>Sem anotação de texto.</em></p>'}
+        <div class="content" style="margin-top:14px; background:#FFFFFF !important; color:#1C1C1E !important;">
+          ${cleanContent || '<p><em>Sem anotação de texto.</em></p>'}
         </div>
       </div>
     `;
@@ -23935,14 +23990,28 @@ function downloadDirectPdf(itemsHtml, title) {
 
   if (typeof html2pdf !== 'undefined') {
     const filename = cleanFilename(title || 'ASCD_Documento') + '.pdf';
+    // Criar contentor limpo 100% branco (sem o fundo cinzento do modal de pré-visualização)
+    const pdfWrapper = document.createElement('div');
+    pdfWrapper.style.cssText = 'background:#FFFFFF; color:#1C1C1E; width:190mm; padding:0; margin:0;';
+    pdfWrapper.innerHTML = itemsHtml;
+    pdfWrapper.querySelectorAll('.document-page').forEach((pg) => {
+      pg.style.boxShadow = 'none';
+      pg.style.border = 'none';
+      pg.style.borderRadius = '0';
+      pg.style.padding = '8mm 8mm';
+      pg.style.minHeight = 'auto';
+      pg.style.maxWidth = '100%';
+      pg.style.background = '#FFFFFF';
+    });
+
     const opt = {
       margin: [10, 10, 10, 10],
       filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF', logging: false },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
-    html2pdf().set(opt).from(element).save().then(() => {
+    html2pdf().set(opt).from(pdfWrapper).save().then(() => {
       showToast('✅ Ficheiro PDF transferido com sucesso!');
     }).catch(err => {
       console.warn('html2pdf encontrou um erro, a recorrer à impressão nativa:', err);
@@ -23955,7 +24024,7 @@ function downloadDirectPdf(itemsHtml, title) {
 
 /**
  * Disparador universal de download compatível com iPadOS, iOS Safari e Desktop
- * Utiliza Web Share API com File para DOC/CSV no iPad (evita o bloqueio WebKitBlobResource error 1)
+ * Utiliza Web Share API com File apenas no iOS/iPadOS; no computador transfere diretamente.
  */
 async function triggerDownload(blob, filename) {
   const isIOS = (typeof navigator !== 'undefined') && (
@@ -23963,8 +24032,8 @@ async function triggerDownload(blob, filename) {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   );
 
-  // 1. Tentar Web Share API nativa com File (Permite Salvar em Ficheiros / Abrir no Pages/Word no iPad)
-  if (typeof navigator !== 'undefined' && navigator.canShare && typeof File !== 'undefined') {
+  // 1. No iPad/iPhone: tentar Web Share API nativa com File (Permite Salvar em Ficheiros / Abrir no Pages/Word)
+  if (isIOS && typeof navigator !== 'undefined' && navigator.canShare && typeof File !== 'undefined') {
     try {
       const cleanMime = (blob.type || '').split(';')[0].trim() || 'application/octet-stream';
       const file = new File([blob], filename, { 

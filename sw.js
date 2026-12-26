@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v57 com Anexos & Impressão na Barra do Caderno de Estudos e Sermões
-const CACHE_NAME = 'ascd-cache-v57';
+// ASCD Service Worker - Versão v58 com PDF/DOC na Cor do Tema (Fundo Branco), DOC Corrigido e Sem Excel nos Textos
+const CACHE_NAME = 'ascd-cache-v58';
 const ASSETS = [
   './',
   './index.html',
