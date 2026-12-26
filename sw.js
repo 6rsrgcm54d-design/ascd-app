@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v56 com Logo Dinâmico por Tema, Temas Carmim & Âmbar e Botão Nuvem Neutro
-const CACHE_NAME = 'ascd-cache-v56';
+// ASCD Service Worker - Versão v57 com Anexos & Impressão na Barra do Caderno de Estudos e Sermões
+const CACHE_NAME = 'ascd-cache-v57';
 const ASSETS = [
   './',
   './index.html',

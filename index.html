@@ -988,6 +988,10 @@
             </div>
 
             <div class="fmt-divider"></div>
+            <button type="button" class="fmt-btn" id="btn-toolbar-sermon-attach" title="Anexar PDF, imagem ou documento ao sermão" style="padding:4px 8px; font-size:12px; font-weight:600;">📎 Anexar</button>
+            <button type="button" class="fmt-btn" id="btn-toolbar-sermon-printout" title="Inserir versão impressa (PDF, imagem, texto) diretamente no sermão" style="padding:4px 8px; font-size:12px; font-weight:600;">🖨️ Impressão</button>
+
+            <div class="fmt-divider"></div>
             <button type="button" class="fmt-btn btn-text-fullscreen" id="sfmt-btn-fullscreen" title="Ecrã Inteiro / Foco de Escrita">
               <svg class="fs-icon-enter" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
               <svg class="fs-icon-exit" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
@@ -996,6 +1000,26 @@
           </div>
 
           <div id="edit-sermon-content" class="rich-editor-box" contenteditable="true" style="min-height: 320px;" placeholder="Tópicos da pregação, ilustrações, citações bíblicas e aplicação prática..."></div>
+        </div>
+
+        <!-- Anexos (Imagens & Documentos) do Sermão -->
+        <div class="attachments-section" id="sermon-attachments-section" style="margin-top:14px;">
+          <div class="attachments-header">
+            <label style="font-size:13px; font-weight:700; color:var(--text-secondary); margin:0;">
+              📎 Anexos (PDF, Imagens &amp; Documentos)
+            </label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-add-sermon-attachment" title="Deixar simplesmente anexado no sermão">
+                + Anexar Ficheiro
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-printout-sermon-attachment" title="Colocar versão impressa (PDF, imagem ou texto) diretamente dentro da nota">
+                🖨️ Inserir Impressão na Nota
+              </button>
+            </div>
+            <input type="file" id="sermon-attachment-input" multiple accept="image/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.csv,.ppt,.pptx" style="display:none;">
+            <input type="file" id="sermon-printout-input" multiple accept="image/*,.pdf,.txt,.csv,.doc,.docx,.ppt,.pptx,.xlsx,.xls" style="display:none;">
+          </div>
+          <div class="attachments-grid" id="sermon-attachments-list"></div>
         </div>
       </div>
 
@@ -1097,6 +1121,10 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
+
+            <div class="fmt-divider"></div>
+            <button type="button" class="fmt-btn" id="btn-toolbar-note-attach" title="Anexar PDF, imagem ou documento ao estudo" style="padding:4px 8px; font-size:12px; font-weight:600;">📎 Anexar</button>
+            <button type="button" class="fmt-btn" id="btn-toolbar-note-printout" title="Inserir versão impressa (PDF, imagem, texto) diretamente no estudo" style="padding:4px 8px; font-size:12px; font-weight:600;">🖨️ Impressão</button>
 
             <div class="fmt-divider"></div>
             <button type="button" class="fmt-btn btn-text-fullscreen" id="fmt-btn-fullscreen" title="Ecrã Inteiro / Foco de Escrita">

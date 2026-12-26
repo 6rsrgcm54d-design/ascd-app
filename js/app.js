@@ -3129,6 +3129,7 @@ function openSermonModal(sermonId = null) {
     if (passageInput) passageInput.value = sermon.passage || '';
     if (dateInput) dateInput.value = sermon.date || '';
     if (textEditor) textEditor.innerHTML = sermon.content || '';
+    ASCD.activeSermonAttachments = Array.isArray(sermon.attachments) ? [...sermon.attachments] : [];
   } else {
     ASCD.activeSermonId = null;
     if (titleInput) titleInput.value = '';
@@ -3136,7 +3137,9 @@ function openSermonModal(sermonId = null) {
     if (passageInput) passageInput.value = '';
     if (dateInput) dateInput.value = getTodayDateStr();
     if (textEditor) textEditor.innerHTML = '';
+    ASCD.activeSermonAttachments = [];
   }
+  renderSermonAttachments();
 
   modal.classList.add('open');
 }
@@ -3149,16 +3152,17 @@ function saveSermonFromModal() {
   const passage = document.getElementById('edit-sermon-passage')?.value.trim() || '';
   const date = document.getElementById('edit-sermon-date')?.value || getTodayDateStr();
   const content = document.getElementById('edit-sermon-content')?.innerHTML || '';
+  const attachments = Array.isArray(ASCD.activeSermonAttachments) ? [...ASCD.activeSermonAttachments] : [];
 
   if (ASCD.activeSermonId) {
     const idx = ASCD.sermons.findIndex(s => s.id === ASCD.activeSermonId);
     if (idx !== -1) {
-      ASCD.notes[idx];
       ASCD.sermons[idx].title = title;
       ASCD.sermons[idx].preacher = preacher;
       ASCD.sermons[idx].passage = passage;
       ASCD.sermons[idx].date = date;
       ASCD.sermons[idx].content = content;
+      ASCD.sermons[idx].attachments = attachments;
       ASCD.sermons[idx].updatedAt = new Date().toISOString();
     }
   } else {
@@ -3169,6 +3173,7 @@ function saveSermonFromModal() {
       passage,
       date,
       content,
+      attachments,
       updatedAt: new Date().toISOString()
     };
     ASCD.sermons.unshift(newSermon);
@@ -5393,6 +5398,7 @@ async function executeCloudSync(isAuto = false) {
       date: s.date,
       content: s.content,
       mode: s.mode || 'hybrid',
+      attachments: Array.isArray(s.attachments) ? s.attachments : [],
       updatedAt: s.updatedAt || s.date || new Date().toISOString()
     })),
     journalEntries: getCleanJournalEntriesForSync(),
@@ -7151,7 +7157,7 @@ function setupAttachmentsHandlers() {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (!files.length) return;
-      const added = await processAttachmentFiles(files);
+      const added = await processAttachmentFiles(files, { isPrintout: true });
       for (const att of added) {
         await insertAttachmentPrintoutIntoEditor(att, 'journal-prayer-editor');
       }
@@ -7162,11 +7168,13 @@ function setupAttachmentsHandlers() {
     });
   }
 
-  // 2. Anexos do Caderno de Estudos (Modal de Nota)
+  // 2. Anexos do Caderno de Estudos (Modal de Nota — botão na toolbar e no rodapé)
   const btnNoteAttach = document.getElementById('btn-add-note-attachment');
+  const btnToolbarNoteAttach = document.getElementById('btn-toolbar-note-attach');
   const inputNoteAttach = document.getElementById('note-attachment-input');
-  if (btnNoteAttach && inputNoteAttach) {
-    btnNoteAttach.addEventListener('click', () => inputNoteAttach.click());
+  if (inputNoteAttach) {
+    if (btnNoteAttach) btnNoteAttach.addEventListener('click', () => inputNoteAttach.click());
+    if (btnToolbarNoteAttach) btnToolbarNoteAttach.addEventListener('click', () => inputNoteAttach.click());
     inputNoteAttach.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
@@ -7181,21 +7189,65 @@ function setupAttachmentsHandlers() {
     });
   }
 
-  // 2b. Inserir Impressão Direta no Caderno de Estudos
+  // 2b. Inserir Impressão Direta no Caderno de Estudos (toolbar e rodapé)
   const btnNotePrintout = document.getElementById('btn-printout-note-attachment');
+  const btnToolbarNotePrintout = document.getElementById('btn-toolbar-note-printout');
   const inputNotePrintout = document.getElementById('note-printout-input');
-  if (btnNotePrintout && inputNotePrintout) {
-    btnNotePrintout.addEventListener('click', () => inputNotePrintout.click());
+  if (inputNotePrintout) {
+    if (btnNotePrintout) btnNotePrintout.addEventListener('click', () => inputNotePrintout.click());
+    if (btnToolbarNotePrintout) btnToolbarNotePrintout.addEventListener('click', () => inputNotePrintout.click());
     inputNotePrintout.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
       if (!files.length) return;
-      const added = await processAttachmentFiles(files);
+      const added = await processAttachmentFiles(files, { isPrintout: true });
       for (const att of added) {
         await insertAttachmentPrintoutIntoEditor(att, 'edit-note-content');
       }
       if (added.length) {
-        showToast(`🖨️ Impressão de ${added.length} ficheiro(s) inserida na nota`);
+        showToast(`🖨️ Impressão de ${added.length} ficheiro(s) inserida no Estudo`);
+      }
+    });
+  }
+
+  // 3. Anexos das Anotações de Sermões (toolbar e rodapé)
+  const btnSermonAttach = document.getElementById('btn-add-sermon-attachment');
+  const btnToolbarSermonAttach = document.getElementById('btn-toolbar-sermon-attach');
+  const inputSermonAttach = document.getElementById('sermon-attachment-input');
+  if (inputSermonAttach) {
+    if (btnSermonAttach) btnSermonAttach.addEventListener('click', () => inputSermonAttach.click());
+    if (btnToolbarSermonAttach) btnToolbarSermonAttach.addEventListener('click', () => inputSermonAttach.click());
+    inputSermonAttach.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files);
+      if (!added.length) return;
+
+      if (!Array.isArray(ASCD.activeSermonAttachments)) ASCD.activeSermonAttachments = [];
+      ASCD.activeSermonAttachments.push(...added);
+      renderSermonAttachments();
+      showToast(`📎 ${added.length} anexo(s) adicionado(s) ao Sermão`);
+    });
+  }
+
+  // 3b. Inserir Impressão Direta nas Anotações de Sermões
+  const btnSermonPrintout = document.getElementById('btn-printout-sermon-attachment');
+  const btnToolbarSermonPrintout = document.getElementById('btn-toolbar-sermon-printout');
+  const inputSermonPrintout = document.getElementById('sermon-printout-input');
+  if (inputSermonPrintout) {
+    if (btnSermonPrintout) btnSermonPrintout.addEventListener('click', () => inputSermonPrintout.click());
+    if (btnToolbarSermonPrintout) btnToolbarSermonPrintout.addEventListener('click', () => inputSermonPrintout.click());
+    inputSermonPrintout.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const added = await processAttachmentFiles(files, { isPrintout: true });
+      for (const att of added) {
+        await insertAttachmentPrintoutIntoEditor(att, 'edit-sermon-content');
+      }
+      if (added.length) {
+        showToast(`🖨️ Impressão de ${added.length} ficheiro(s) inserida no Sermão`);
       }
     });
   }
@@ -7246,9 +7298,10 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function processAttachmentFiles(files) {
+async function processAttachmentFiles(files, options = {}) {
   const results = [];
-  const MAX_DOC_BYTES = 550 * 1024; // 550 KB por documento para caber com folga na sincronização Firebase
+  const isPrintout = Boolean(options && options.isPrintout);
+  const MAX_DOC_BYTES = isPrintout ? (10 * 1024 * 1024) : (1536 * 1024); // 10 MB para impressão PDF/doc; 1.5 MB para anexo direto
 
   for (const file of files) {
     const isImage = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
@@ -7258,7 +7311,8 @@ async function processAttachmentFiles(files) {
         dataUrl = await compressImageFileToDataUrl(file);
       } else {
         if (file.size > MAX_DOC_BYTES) {
-          showToast(`⚠️ "${file.name}" excede 550 KB. Comprima o documento para sincronizar na nuvem.`);
+          const limitLabel = isPrintout ? '10 MB' : '1.5 MB';
+          showToast(`⚠️ "${file.name}" excede ${limitLabel}.`);
           continue;
         }
         dataUrl = await readFileAsDataUrl(file);
@@ -7452,6 +7506,21 @@ function renderNoteAttachments() {
     async (att) => {
       await insertAttachmentPrintoutIntoEditor(att, 'edit-note-content');
       showToast(`🖨️ "${att.name}" inserido na nota`);
+    }
+  );
+}
+
+function renderSermonAttachments() {
+  renderAttachmentsGrid(
+    'sermon-attachments-list',
+    ASCD.activeSermonAttachments || [],
+    (attId) => {
+      ASCD.activeSermonAttachments = (ASCD.activeSermonAttachments || []).filter(a => a.id !== attId);
+      renderSermonAttachments();
+    },
+    async (att) => {
+      await insertAttachmentPrintoutIntoEditor(att, 'edit-sermon-content');
+      showToast(`🖨️ "${att.name}" inserido no Sermão`);
     }
   );
 }
