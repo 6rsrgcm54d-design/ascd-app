@@ -1008,7 +1008,14 @@ function exportCurrentBibleChapterToPdf() {
   const subtitleText = document.getElementById('bible-header-sub')?.textContent?.trim() || '';
   const dateStr = new Date().toLocaleDateString('pt-PT');
 
-  const verseRows = Array.from(document.querySelectorAll('#bible-verses-display .verse-row'));
+  const rawVerseRows = Array.from(document.querySelectorAll('#bible-verses-display .verse-row[data-verse]'));
+  const seenVerses = new Set();
+  const verseRows = rawVerseRows.filter((row) => {
+    const v = parseInt(row.dataset.verse, 10);
+    if (isNaN(v) || seenVerses.has(v)) return false;
+    seenVerses.add(v);
+    return true;
+  });
   const key = `${ASCD.currentBibleBook}_${ASCD.currentBibleChapter}`;
   const rawNotes = Array.isArray(ASCD.bibleMarginNotes?.[key])
     ? [...ASCD.bibleMarginNotes[key]].sort((a, b) => (a.top || 0) - (b.top || 0))
@@ -1100,7 +1107,12 @@ function exportCurrentBibleChapterToPdf() {
   `;
 
   const pdfTitle = `${titleText} (${versionShort}) — Notas`;
-  _currentPrintPreviewContext = { html: docHtml, title: pdfTitle, passage: `${titleText} (${versionShort})` };
+  _currentPrintPreviewContext = {
+    html: docHtml,
+    title: pdfTitle,
+    passage: `${titleText} (${versionShort})`,
+    docKey: `bible_${ASCD.currentBibleBook}_${ASCD.currentBibleChapter}_${ASCD.currentBibleVersion || 'nvi'}`
+  };
   const printModal = document.getElementById('ascd-print-preview-modal');
   const printModalTitle = document.getElementById('print-modal-title');
   const printModalBody = document.getElementById('print-modal-body');
@@ -6326,6 +6338,38 @@ function buildPdfWrapperForHtml2Pdf(itemsHtml) {
   return pdfWrapper;
 }
 
+function upsertEmbeddedPrintout(existingHtml, docKey, titleText, newBlockHtml) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = existingHtml || '';
+  if (docKey) {
+    tmp.querySelectorAll(`.note-embedded-printout[data-ascd-doc-key="${docKey}"]`).forEach(el => el.remove());
+  }
+  // Limpar também eventuais cópias duplicadas antigas do mesmo capítulo sem data-ascd-doc-key
+  if (titleText) {
+    const cleanTitle = titleText.split('—')[0].trim();
+    tmp.querySelectorAll('.note-embedded-printout').forEach(el => {
+      if (!el.getAttribute('data-ascd-doc-key') && cleanTitle && (el.textContent || '').includes(cleanTitle)) {
+        el.remove();
+      }
+    });
+  }
+  return tmp.innerHTML + newBlockHtml;
+}
+
+function buildCompactInlineHtml(rawHtml, docKey) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = rawHtml || '';
+  tmp.querySelectorAll('.document-page').forEach(pg => {
+    pg.classList.remove('document-page');
+    pg.style.minHeight = 'auto';
+    pg.style.padding = '4px';
+    pg.style.boxShadow = 'none';
+    pg.style.maxWidth = '100%';
+  });
+  const keyAttr = docKey ? ` data-ascd-doc-key="${escapeHtml(docKey)}"` : '';
+  return `<div class="note-embedded-printout"${keyAttr} style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:10px; padding:12px; margin:10px 0;">${tmp.innerHTML}</div><p><br></p>`;
+}
+
 function setupSendPdfToTabHandlers() {
   const btnToggle = document.getElementById('btn-modal-send-to-tab');
   const panel = document.getElementById('print-send-to-tab-panel');
@@ -6426,8 +6470,8 @@ function setupSendPdfToTabHandlers() {
           addedAt: new Date().toISOString()
         };
       } else {
-        // Impressão embutida limpa diretamente no corpo da nota
-        inlineBlockHtml = `<div class="note-embedded-printout" style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:10px; padding:12px; margin:10px 0;">${ctx.html}</div><p><br></p>`;
+        // Impressão embutida limpa e compacta (sem duplicar nem criar páginas vazias)
+        inlineBlockHtml = buildCompactInlineHtml(ctx.html, ctx.docKey || '');
       }
 
       const today = getTodayDateStr();
@@ -6453,9 +6497,10 @@ function setupSendPdfToTabHandlers() {
           const note = (ASCD.notes || []).find(n => n.id === targetItemId);
           if (!note) throw new Error('Estudo selecionado não encontrado.');
           if (mode === 'inline') {
-            note.content = (note.content || '') + inlineBlockHtml;
+            note.content = upsertEmbeddedPrintout(note.content, ctx.docKey, ctx.title, inlineBlockHtml);
           } else if (pdfAttachment) {
             if (!Array.isArray(note.attachments)) note.attachments = [];
+            note.attachments = note.attachments.filter(a => a.name !== pdfAttachment.name);
             note.attachments.push(pdfAttachment);
           }
           note.updatedAt = new Date().toISOString();
@@ -6482,9 +6527,10 @@ function setupSendPdfToTabHandlers() {
         }
         const entry = ASCD.journalEntries[dateStr];
         if (mode === 'inline') {
-          entry.prayer = (entry.prayer || '') + inlineBlockHtml;
+          entry.prayer = upsertEmbeddedPrintout(entry.prayer, ctx.docKey, ctx.title, inlineBlockHtml);
         } else if (pdfAttachment) {
           if (!Array.isArray(entry.attachments)) entry.attachments = [];
+          entry.attachments = entry.attachments.filter(a => a.name !== pdfAttachment.name);
           entry.attachments.push(pdfAttachment);
         }
         entry.updatedAt = new Date().toISOString();
@@ -6515,9 +6561,10 @@ function setupSendPdfToTabHandlers() {
           const sermon = (ASCD.sermons || []).find(s => s.id === targetItemId);
           if (!sermon) throw new Error('Sermão selecionado não encontrado.');
           if (mode === 'inline') {
-            sermon.content = (sermon.content || '') + inlineBlockHtml;
+            sermon.content = upsertEmbeddedPrintout(sermon.content, ctx.docKey, ctx.title, inlineBlockHtml);
           } else if (pdfAttachment) {
             if (!Array.isArray(sermon.attachments)) sermon.attachments = [];
+            sermon.attachments = sermon.attachments.filter(a => a.name !== pdfAttachment.name);
             sermon.attachments.push(pdfAttachment);
           }
           sermon.updatedAt = new Date().toISOString();

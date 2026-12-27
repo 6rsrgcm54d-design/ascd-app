@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v67 com Correção CSS (.rich-editor-box mark) para Preservar Todas as Cores de Sublinhado
-const CACHE_NAME = 'ascd-cache-v67';
+// ASCD Service Worker - Versão v68 com Prevenção de Duplicação de Capítulos ao Enviar entre Abas
+const CACHE_NAME = 'ascd-cache-v68';
 const ASSETS = [
   './',
   './index.html',
