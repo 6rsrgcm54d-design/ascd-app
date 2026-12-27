@@ -925,22 +925,37 @@ html, body {
   user-select: none;
 }
 
-/* Barra flutuante rápida de marcadores + nota ao selecionar texto bíblico */
+/* Barra flutuante rápida de marcadores + nota ao selecionar texto bíblico (posicionada ABAIXO no iPad para não ficar tapada pelo menu Copiar/Cortar) */
 .bible-floating-hl-popover {
   position: fixed;
   z-index: 9999;
   display: none;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: 999px;
-  padding: 6px 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  padding: 7px 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .bible-floating-hl-popover.visible {
   display: flex;
+}
+
+.bible-floating-hl-popover .bible-hl-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.bible-floating-hl-popover .hl-swatch {
+  width: 20px;
+  height: 20px;
 }
 
 .bible-popover-note-btn {
@@ -951,8 +966,8 @@ html, body {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 11.5px;
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   margin-left: 2px;
@@ -4802,6 +4817,9 @@ body {
                 <select id="bible-version-select" class="custom-select" title="Escolha a versão da Bíblia (NVI, BPT, NTLH, AA)"></select>
                 <button type="button" class="btn-topbar-action" id="btn-open-bible-offline" title="Descarregar versões da Bíblia para leitura 100% offline" style="padding:5px 10px; font-size:12px; gap:5px;">
                   <span>📥 Offline</span>
+                </button>
+                <button type="button" class="btn-topbar-action" id="btn-export-bible-pdf" title="Guardar este capítulo da Bíblia e as suas notas em PDF" style="padding:5px 10px; font-size:12px; gap:5px;">
+                  <span>🖨️ PDF</span>
                 </button>
                 <select id="bible-book-select" class="custom-select" title="Escolha o Livro"></select>
                 <div style="display:flex; align-items:center; gap:4px;">
@@ -19377,17 +19395,29 @@ function saveBibleMarginNotes() {
  * MARCADORES DE COR NO TEXTO BÍBLICO (PALAVRA, FRASE, VERSÍCULO OU MAIS TEXTO)
  * ==========================================================================
  */
+let _savedBibleSelectionRange = null;
+let _savedBibleSelectionRect = null;
+
 function setupBibleVerseHighlighter() {
+  // Botão de Exportar Capítulo Bíblico + Notas para PDF
+  const btnExportBiblePdf = document.getElementById('btn-export-bible-pdf');
+  if (btnExportBiblePdf) {
+    btnExportBiblePdf.addEventListener('click', exportCurrentBibleChapterToPdf);
+  }
+
   const colors = ['green', 'yellow', 'red', 'blue', 'clear'];
   colors.forEach(c => {
     const btn = document.getElementById(`bible-hl-${c}`);
     if (!btn) return;
-    btn.addEventListener('mousedown', (e) => e.preventDefault());
-    btn.addEventListener('click', (e) => {
+    const triggerApply = (e) => {
       e.preventDefault();
+      e.stopPropagation();
       applyVerseHighlight(c === 'clear' ? null : btn.dataset.hl);
       hideBibleFloatingHlPopover();
-    });
+    };
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('touchstart', triggerApply, { passive: false });
+    btn.addEventListener('click', triggerApply);
   });
 
   // Criar popover flutuante rápido ao selecionar texto nos versículos (Marcadores + Nova Nota GoodNotes)
@@ -19410,10 +19440,25 @@ function setupBibleVerseHighlighter() {
     `;
     document.body.appendChild(popover);
 
+    // Impedir que o toque no popover feche a seleção de texto no iPadOS
+    popover.addEventListener('mousedown', (e) => e.preventDefault());
+    popover.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+
     popover.querySelectorAll('.bible-hl-btn').forEach(btn => {
+      let lastTouchHandled = 0;
       btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        lastTouchHandled = Date.now();
+        const color = btn.dataset.hl || null;
+        applyVerseHighlight(color);
+        hideBibleFloatingHlPopover();
+      }, { passive: false });
       btn.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
+        if (Date.now() - lastTouchHandled < 450) return;
         const color = btn.dataset.hl || null;
         applyVerseHighlight(color);
         hideBibleFloatingHlPopover();
@@ -19422,49 +19467,81 @@ function setupBibleVerseHighlighter() {
 
     const btnPopNote = popover.querySelector('#bible-popover-add-note');
     if (btnPopNote) {
-      btnPopNote.addEventListener('mousedown', (e) => e.preventDefault());
-      btnPopNote.addEventListener('click', (e) => {
+      let lastNoteTouch = 0;
+      const handlePopNote = (e) => {
         e.preventDefault();
-        const sel = window.getSelection();
+        e.stopPropagation();
         const marginCol = document.getElementById('bible-margin-column');
         let topOffset = 12;
-        if (sel && sel.rangeCount > 0 && marginCol) {
-          const selRect = sel.getRangeAt(0).getBoundingClientRect();
+        const activeRect = _savedBibleSelectionRect || (window.getSelection()?.rangeCount > 0 ? window.getSelection().getRangeAt(0).getBoundingClientRect() : null);
+        if (activeRect && marginCol) {
           const marginRect = marginCol.getBoundingClientRect();
-          topOffset = Math.max(8, Math.round(selRect.top - marginRect.top));
+          topOffset = Math.max(8, Math.round(activeRect.top - marginRect.top));
         }
         hideBibleFloatingHlPopover();
+        _savedBibleSelectionRange = null;
+        _savedBibleSelectionRect = null;
         window.getSelection()?.removeAllRanges();
         addMarginNote(14, topOffset);
+      };
+      btnPopNote.addEventListener('mousedown', (e) => e.preventDefault());
+      btnPopNote.addEventListener('touchend', (e) => {
+        lastNoteTouch = Date.now();
+        handlePopNote(e);
+      }, { passive: false });
+      btnPopNote.addEventListener('click', (e) => {
+        if (Date.now() - lastNoteTouch < 450) return;
+        handlePopNote(e);
       });
     }
   }
 
+  let selDebounce = null;
+  const updateFloatingPopoverPosition = () => {
+    clearTimeout(selDebounce);
+    selDebounce = setTimeout(() => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        hideBibleFloatingHlPopover();
+        return;
+      }
+      const rows = getSelectedVerseRows();
+      if (rows.length > 0) {
+        const range = sel.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        if (rect && (rect.width > 0 || rect.height > 0)) {
+          // Guardar cópia da seleção para que funcione sempre no iPad mesmo se o toque limpar a seleção
+          try {
+            _savedBibleSelectionRange = range.cloneRange();
+            _savedBibleSelectionRect = { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width };
+          } catch (_) {}
+
+          const pop = document.getElementById('bible-floating-hl-popover');
+          if (pop) {
+            const popWidth = 285;
+            const popHeight = 48;
+            const leftPos = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.left + rect.width / 2 - popWidth / 2));
+            // Posicionar SEMPRE ABAIXO do texto selecionado (+16px) para nunca ficar tapado pelo menu Copiar/Cortar do iPadOS!
+            let topPos = rect.bottom + 16;
+            if (topPos + popHeight > window.innerHeight - 16) {
+              // Se o texto estiver mesmo no fundo do ecrã, colocar bem acima do menu nativo do iPad (-105px)
+              topPos = Math.max(12, rect.top - 105);
+            }
+            pop.style.left = `${Math.round(leftPos)}px`;
+            pop.style.top = `${Math.round(topPos)}px`;
+            pop.classList.add('visible');
+          }
+        }
+      } else {
+        hideBibleFloatingHlPopover();
+      }
+    }, 70);
+  };
+
   const versesDisplay = document.getElementById('bible-verses-display');
   if (versesDisplay) {
-    const checkSelection = () => {
-      setTimeout(() => {
-        const rows = getSelectedVerseRows();
-        if (rows.length > 0) {
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount > 0) {
-            const rect = sel.getRangeAt(0).getBoundingClientRect();
-            if (rect.width > 0 || rect.height > 0) {
-              const pop = document.getElementById('bible-floating-hl-popover');
-              if (pop) {
-                pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 270, rect.left + rect.width / 2 - 115))}px`;
-                pop.style.top = `${Math.max(12, rect.top - 48)}px`;
-                pop.classList.add('visible');
-              }
-            }
-          }
-        } else {
-          hideBibleFloatingHlPopover();
-        }
-      }, 20);
-    };
-    versesDisplay.addEventListener('mouseup', checkSelection);
-    versesDisplay.addEventListener('touchend', checkSelection);
+    versesDisplay.addEventListener('mouseup', updateFloatingPopoverPosition);
+    versesDisplay.addEventListener('touchend', updateFloatingPopoverPosition);
 
     // Ao copiar frase/versículo do Leitor Bíblico, remover SEMPRE qualquer cor de fundo/background
     versesDisplay.addEventListener('copy', (e) => {
@@ -19479,6 +19556,12 @@ function setupBibleVerseHighlighter() {
       }
     });
   }
+
+  // Essencial no iPadOS: atualizar quando o utilizador arrasta as alças azuis de seleção!
+  document.addEventListener('selectionchange', () => {
+    if (ASCD.activeTab !== 'biblia') return;
+    updateFloatingPopoverPosition();
+  });
 
   document.addEventListener('mousedown', (e) => {
     if (!e.target.closest('#bible-floating-hl-popover') && !e.target.closest('#bible-hl-toolbar')) {
@@ -19495,15 +19578,18 @@ function hideBibleFloatingHlPopover() {
   if (pop) pop.classList.remove('visible');
 }
 
-function getSelectedVerseRows() {
+function getSelectedVerseRows(explicitRange = null) {
+  let range = explicitRange;
   const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return [];
-  const range = sel.getRangeAt(0);
+  if (!range) {
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return [];
+    range = sel.getRangeAt(0);
+  }
   const versesDisplay = document.getElementById('bible-verses-display');
-  if (!versesDisplay || !versesDisplay.contains(range.commonAncestorContainer)) {
-    const anchorRow = sel.anchorNode?.nodeType === 1
-      ? sel.anchorNode.closest('.verse-row')
-      : sel.anchorNode?.parentElement?.closest('.verse-row');
+  if (!versesDisplay) return [];
+  if (!versesDisplay.contains(range.commonAncestorContainer)) {
+    const startEl = range.startContainer?.nodeType === 1 ? range.startContainer : range.startContainer?.parentElement;
+    const anchorRow = startEl ? startEl.closest('.verse-row') : null;
     return anchorRow ? [anchorRow] : [];
   }
 
@@ -19519,13 +19605,19 @@ function getSelectedVerseRows() {
 
 function applyVerseHighlight(color) {
   const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+  let range = null;
+  if (sel && !sel.isCollapsed && sel.rangeCount > 0) {
+    range = sel.getRangeAt(0);
+  } else if (_savedBibleSelectionRange && !_savedBibleSelectionRange.collapsed) {
+    range = _savedBibleSelectionRange;
+  }
+
+  if (!range) {
     showToast('Selecione uma palavra, frase ou versículo na Bíblia antes de aplicar a cor');
     return;
   }
 
-  const range = sel.getRangeAt(0);
-  const rows = getSelectedVerseRows();
+  const rows = getSelectedVerseRows(range);
   if (!rows.length) {
     showToast('Selecione texto dentro dos versículos bíblicos');
     return;
@@ -19614,8 +19706,110 @@ function applyVerseHighlight(color) {
   });
 
   saveBibleTextHighlights();
-  sel.removeAllRanges();
+  _savedBibleSelectionRange = null;
+  _savedBibleSelectionRect = null;
+  if (sel) sel.removeAllRanges();
   showToast(color ? '🖍️ Marcação aplicada ao texto selecionado' : 'Marcação removida');
+}
+
+/**
+ * Exportar o capítulo bíblico atual (com sublinhados) + todas as Notas da Margem para PDF
+ * Usa as cores do tema ativo e fundo 100% branco.
+ */
+function exportCurrentBibleChapterToPdf() {
+  const pal = getExportThemePalette();
+  const titleText = document.getElementById('bible-header-title')?.textContent?.trim() || 'Leitor Bíblico';
+  const versionShort = document.getElementById('bible-header-version-badge')?.textContent?.trim() || (ASCD.currentBibleVersion || 'NVI').toUpperCase();
+  const subtitleText = document.getElementById('bible-header-sub')?.textContent?.trim() || '';
+  const dateStr = new Date().toLocaleDateString('pt-PT');
+
+  // Recolher versículos com os marcadores de cor preservados
+  const verseRows = Array.from(document.querySelectorAll('#bible-verses-display .verse-row'));
+  const versesHtml = verseRows.map((row) => {
+    const vNum = row.querySelector('.verse-num')?.textContent?.trim() || row.dataset.verse || '';
+    const vTextEl = row.querySelector('.verse-text');
+    const vHtml = vTextEl ? cleanHtmlForWhiteBgExport(vTextEl.innerHTML) : '';
+    const legacyBg = row.dataset.hl ? `background:${row.dataset.hl}; padding:2px 4px; border-radius:3px;` : '';
+    return `
+      <div style="margin-bottom:7px; line-height:1.65; font-size:13px; color:#1C1C1E; ${legacyBg}">
+        <span style="color:${pal.accent}; font-weight:700; font-size:11px; margin-right:6px; vertical-align:super;">${escapeHtml(vNum)}</span>
+        <span>${vHtml}</span>
+      </div>
+    `;
+  }).join('');
+
+  // Recolher todas as notas livres da margem para este capítulo (ordenadas de cima para baixo)
+  const key = `${ASCD.currentBibleBook}_${ASCD.currentBibleChapter}`;
+  const notes = Array.isArray(ASCD.bibleMarginNotes?.[key])
+    ? [...ASCD.bibleMarginNotes[key]].sort((a, b) => (a.top || 0) - (b.top || 0))
+    : [];
+
+  const marginNotesHtml = notes.length > 0
+    ? notes.map((n) => {
+        const cleanNote = cleanHtmlForWhiteBgExport(n.html || '');
+        const verseTag = n.anchorVerse ? `<div style="font-size:10px; font-weight:700; color:${pal.accent}; margin-bottom:4px;">v.${n.anchorVerse}</div>` : '';
+        const fontFam = n.fontFamily || "'Caveat', cursive";
+        return `
+          <div style="background:#FFFFFF; border:1px solid ${pal.border}; border-left:3px solid ${pal.accent}; border-radius:6px; padding:8px 10px; margin-bottom:10px; break-inside:avoid;">
+            ${verseTag}
+            <div style="font-family:${fontFam}; font-size:15px; line-height:1.45; color:#1C1C1E; word-break:break-word;">${cleanNote || '<em>(Nota vazia)</em>'}</div>
+          </div>
+        `;
+      }).join('')
+    : `<div style="font-size:12px; color:#6B7280; font-style:italic;">Sem notas escritas neste capítulo.</div>`;
+
+  const docHtml = `
+    <div class="document-page" style="background:#FFFFFF !important; color:#1C1C1E !important;">
+      <div style="border-bottom:2px solid ${pal.accent}; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h2 class="title" style="margin:0 !important; border:none !important; padding:0 !important; color:${pal.accentDark} !important; font-size:22px;">
+            ${escapeHtml(titleText)}
+            <span style="display:inline-block; font-size:11px; font-weight:700; color:${pal.accentDark}; background:${pal.tintBg}; border:1px solid ${pal.border}; padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:middle;">${escapeHtml(versionShort)}</span>
+          </h2>
+          ${subtitleText ? `<div style="font-size:12.5px; color:#55555A; margin-top:4px;">${escapeHtml(subtitleText)}</div>` : ''}
+        </div>
+        <div style="font-size:11.5px; color:#6B7280;">${escapeHtml(dateStr)}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; background:#FFFFFF;">
+        <tr>
+          <td style="width:60%; vertical-align:top; padding-right:14px; border-right:1px solid ${pal.border}; background:#FFFFFF;">
+            ${versesHtml}
+          </td>
+          <td style="width:40%; vertical-align:top; padding-left:14px; background:#FFFFFF;">
+            <div style="font-size:13px; font-weight:700; color:${pal.accentDark}; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Notas</div>
+            ${marginNotesHtml}
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+
+  const pdfTitle = `${titleText} (${versionShort}) — Notas`;
+  const printModal = document.getElementById('ascd-print-preview-modal');
+  const printModalTitle = document.getElementById('print-modal-title');
+  const printModalBody = document.getElementById('print-modal-body');
+  const printContainer = document.getElementById('ascd-print-container');
+
+  if (printModal && printModalBody) {
+    if (printModalTitle) printModalTitle.textContent = `📄 ${pdfTitle}`;
+    printModalBody.innerHTML = docHtml;
+    if (printContainer) printContainer.innerHTML = docHtml;
+
+    const btnSavePdf = document.getElementById('btn-modal-save-pdf');
+    if (btnSavePdf) {
+      btnSavePdf.onclick = () => downloadDirectPdf(docHtml, pdfTitle);
+    }
+    const btnPrint = document.getElementById('btn-modal-print');
+    if (btnPrint) {
+      btnPrint.onclick = () => triggerCleanPrint(docHtml, pdfTitle);
+    }
+
+    printModal.classList.add('open');
+    showToast('📄 Capítulo + Notas pronto! Toque em "Guardar em PDF".');
+  } else {
+    downloadDirectPdf(docHtml, pdfTitle);
+  }
 }
 
 /**

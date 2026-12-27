@@ -898,22 +898,37 @@ html, body {
   user-select: none;
 }
 
-/* Barra flutuante rápida de marcadores + nota ao selecionar texto bíblico */
+/* Barra flutuante rápida de marcadores + nota ao selecionar texto bíblico (posicionada ABAIXO no iPad para não ficar tapada pelo menu Copiar/Cortar) */
 .bible-floating-hl-popover {
   position: fixed;
   z-index: 9999;
   display: none;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-color);
+  border: 1.5px solid var(--border-color);
   border-radius: 999px;
-  padding: 6px 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  padding: 7px 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .bible-floating-hl-popover.visible {
   display: flex;
+}
+
+.bible-floating-hl-popover .bible-hl-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.bible-floating-hl-popover .hl-swatch {
+  width: 20px;
+  height: 20px;
 }
 
 .bible-popover-note-btn {
@@ -924,8 +939,8 @@ html, body {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 11.5px;
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   margin-left: 2px;

@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v62 com Transferência Direta .docx para Abrir no Apple Pages no iPad
-const CACHE_NAME = 'ascd-cache-v62';
+// ASCD Service Worker - Versão v63 com Exportação PDF do Leitor Bíblico + Notas e Marcadores Flutuantes Corrigidos no iPad
+const CACHE_NAME = 'ascd-cache-v63';
 const ASSETS = [
   './',
   './index.html',
