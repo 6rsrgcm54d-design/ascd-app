@@ -4580,31 +4580,59 @@ function getExportThemePalette() {
 
 /**
  * Limpa fundos escuros/indesejados do HTML exportado mantendo o texto sobre fundo branco,
- * preservando apenas os 4 realces de marcador (verde, amarelo, vermelho, azul claros).
+ * preservando SEMPRE todas as cores de marcador/sublinhado (verde, amarelo, vermelho, azul, selos, etc.).
  */
 function cleanHtmlForWhiteBgExport(html) {
   if (!html) return '';
   const tmp = document.createElement('div');
   tmp.innerHTML = html;
-  const allowedHighlights = [
-    'rgb(187, 247, 208)', '#bbf7d0',
-    'rgb(254, 240, 138)', '#fef08a',
-    'rgb(254, 205, 211)', '#fecdd3',
-    'rgb(186, 230, 253)', '#bae6fd'
-  ];
-  tmp.querySelectorAll('*').forEach((el) => {
-    const bg = (el.style && el.style.backgroundColor || '').trim().toLowerCase();
-    if (bg && !allowedHighlights.includes(bg) && !el.classList.contains('study-stamp-pill')) {
-      el.style.backgroundColor = 'transparent';
+
+  const isUnwantedThemeBg = (bgRaw) => {
+    const norm = String(bgRaw || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!norm || norm === 'transparent' || norm === 'none' || norm === 'initial' || norm === 'inherit') return false;
+    // Fundos de tema escuro / cinzento / papel que não são marcadores de texto
+    const themeBgs = [
+      'rgb(12,21,36)', '#0c1524', 'rgb(19,32,54)', '#132036', 'rgb(27,44,71)', '#1b2c47',
+      'rgb(0,0,0)', '#000000', '#000', 'black', 'rgb(28,28,30)', '#1c1c1e',
+      'rgb(25,27,31)', '#191b1f', 'rgb(35,38,44)', '#23262c',
+      'rgb(245,239,224)', '#f5efe0', 'rgb(252,249,242)', '#fcf9f2',
+      'rgb(239,235,228)', '#efebe4', 'rgb(246,244,240)', '#f6f4f0',
+      'rgb(245,245,247)', '#f5f5f7', 'rgb(248,250,252)', '#f8fafc',
+      'rgb(250,249,245)', '#faf9f5', 'rgb(229,231,235)', '#e5e7eb'
+    ];
+    return themeBgs.some(t => norm === t || norm.startsWith(t));
+  };
+
+  // Converter <mark class="bible-hl-mark"> para <span> com a cor exata preservada
+  // (evita que o amarelo padrão do browser para <mark> sobrescreva verde/vermelho/azul no PDF ou ao colar noutra aba)
+  tmp.querySelectorAll('mark').forEach((mk) => {
+    const exactBg = (mk.style && mk.style.backgroundColor) || '';
+    const span = document.createElement('span');
+    span.className = mk.className || 'bible-hl-mark';
+    span.innerHTML = mk.innerHTML;
+    if (exactBg) {
+      span.setAttribute('style', `background-color:${exactBg} !important; color:#1C1C1E !important; padding:1px 3px; border-radius:3px; -webkit-print-color-adjust:exact; print-color-adjust:exact;`);
     }
-    if (el.style && el.style.background && !el.classList.contains('study-stamp-pill')) {
-      const bgShort = el.style.background.trim().toLowerCase();
-      if (!allowedHighlights.some(c => bgShort.includes(c))) {
-        el.style.background = 'transparent';
+    mk.parentNode.replaceChild(span, mk);
+  });
+
+  tmp.querySelectorAll('*').forEach((el) => {
+    if (el.classList.contains('study-stamp-pill') || el.classList.contains('bible-hl-mark')) {
+      return;
+    }
+    const bg = (el.style && el.style.backgroundColor || '').trim();
+    if (bg) {
+      if (isUnwantedThemeBg(bg)) {
+        el.style.backgroundColor = 'transparent';
+      } else {
+        // Preservar explicitamente marcadores de cor (verde, amarelo, vermelho, azul, etc.) com texto escuro legível
+        el.style.setProperty('background-color', bg, 'important');
+        el.style.setProperty('-webkit-print-color-adjust', 'exact');
+        el.style.setProperty('print-color-adjust', 'exact');
       }
     }
-    const col = (el.style && el.style.color || '').trim().toLowerCase();
-    if (col === 'rgb(241, 245, 249)' || col === '#f1f5f9' || col === 'rgb(255, 255, 255)' || col === '#ffffff' || col === 'white') {
+    const col = (el.style && el.style.color || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (col === 'rgb(241,245,249)' || col === '#f1f5f9' || col === 'rgb(255,255,255)' || col === '#ffffff' || col === 'white') {
       el.style.color = '#1C1C1E';
     }
   });

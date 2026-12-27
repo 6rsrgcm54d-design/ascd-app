@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v65 com Envio Direto de PDF/Impressão entre Abas (Estudos, Diário e Sermões)
-const CACHE_NAME = 'ascd-cache-v65';
+// ASCD Service Worker - Versão v66 com Preservação Exata de Todas as Cores de Sublinhado no PDF e Envio entre Abas
+const CACHE_NAME = 'ascd-cache-v66';
 const ASSETS = [
   './',
   './index.html',
