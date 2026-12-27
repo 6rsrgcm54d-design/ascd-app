@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v63 com Exportação PDF do Leitor Bíblico + Notas e Marcadores Flutuantes Corrigidos no iPad
-const CACHE_NAME = 'ascd-cache-v63';
+// ASCD Service Worker - Versão v64 com PDF Bíblico Alinhado Versículo-a-Versículo na Cor do Tema e Barra Flutuante Fixa no Fundo
+const CACHE_NAME = 'ascd-cache-v64';
 const ASSETS = [
   './',
   './index.html',

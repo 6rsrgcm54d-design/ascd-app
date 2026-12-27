@@ -812,17 +812,7 @@ function setupBibleVerseHighlighter() {
 
           const pop = document.getElementById('bible-floating-hl-popover');
           if (pop) {
-            const popWidth = 285;
-            const popHeight = 48;
-            const leftPos = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.left + rect.width / 2 - popWidth / 2));
-            // Posicionar SEMPRE ABAIXO do texto selecionado (+16px) para nunca ficar tapado pelo menu Copiar/Cortar do iPadOS!
-            let topPos = rect.bottom + 16;
-            if (topPos + popHeight > window.innerHeight - 16) {
-              // Se o texto estiver mesmo no fundo do ecrã, colocar bem acima do menu nativo do iPad (-105px)
-              topPos = Math.max(12, rect.top - 105);
-            }
-            pop.style.left = `${Math.round(leftPos)}px`;
-            pop.style.top = `${Math.round(topPos)}px`;
+            // A posição é controlada em CSS como pílula fixa no fundo do ecrã (nunca colide com Copiar/Cortar do iPadOS)
             pop.classList.add('visible');
           }
         }
@@ -1007,8 +997,8 @@ function applyVerseHighlight(color) {
 }
 
 /**
- * Exportar o capítulo bíblico atual (com sublinhados) + todas as Notas da Margem para PDF
- * Usa as cores do tema ativo e fundo 100% branco.
+ * Exportar o capítulo bíblico atual (com sublinhados) + Notas da Margem ALINHADAS versículo a versículo para PDF.
+ * Assume a cor do tema ativo (cabeçalho temático, números de versículo e cartões de nota) com fundo branco no texto.
  */
 function exportCurrentBibleChapterToPdf() {
   const pal = getExportThemePalette();
@@ -1017,64 +1007,93 @@ function exportCurrentBibleChapterToPdf() {
   const subtitleText = document.getElementById('bible-header-sub')?.textContent?.trim() || '';
   const dateStr = new Date().toLocaleDateString('pt-PT');
 
-  // Recolher versículos com os marcadores de cor preservados
   const verseRows = Array.from(document.querySelectorAll('#bible-verses-display .verse-row'));
-  const versesHtml = verseRows.map((row) => {
-    const vNum = row.querySelector('.verse-num')?.textContent?.trim() || row.dataset.verse || '';
-    const vTextEl = row.querySelector('.verse-text');
-    const vHtml = vTextEl ? cleanHtmlForWhiteBgExport(vTextEl.innerHTML) : '';
-    const legacyBg = row.dataset.hl ? `background:${row.dataset.hl}; padding:2px 4px; border-radius:3px;` : '';
-    return `
-      <div style="margin-bottom:7px; line-height:1.65; font-size:13px; color:#1C1C1E; ${legacyBg}">
-        <span style="color:${pal.accent}; font-weight:700; font-size:11px; margin-right:6px; vertical-align:super;">${escapeHtml(vNum)}</span>
-        <span>${vHtml}</span>
-      </div>
-    `;
-  }).join('');
-
-  // Recolher todas as notas livres da margem para este capítulo (ordenadas de cima para baixo)
   const key = `${ASCD.currentBibleBook}_${ASCD.currentBibleChapter}`;
-  const notes = Array.isArray(ASCD.bibleMarginNotes?.[key])
+  const rawNotes = Array.isArray(ASCD.bibleMarginNotes?.[key])
     ? [...ASCD.bibleMarginNotes[key]].sort((a, b) => (a.top || 0) - (b.top || 0))
     : [];
 
-  const marginNotesHtml = notes.length > 0
-    ? notes.map((n) => {
-        const cleanNote = cleanHtmlForWhiteBgExport(n.html || '');
-        const verseTag = n.anchorVerse ? `<div style="font-size:10px; font-weight:700; color:${pal.accent}; margin-bottom:4px;">v.${n.anchorVerse}</div>` : '';
-        const fontFam = n.fontFamily || "'Caveat', cursive";
-        return `
-          <div style="background:#FFFFFF; border:1px solid ${pal.border}; border-left:3px solid ${pal.accent}; border-radius:6px; padding:8px 10px; margin-bottom:10px; break-inside:avoid;">
-            ${verseTag}
-            <div style="font-family:${fontFam}; font-size:15px; line-height:1.45; color:#1C1C1E; word-break:break-word;">${cleanNote || '<em>(Nota vazia)</em>'}</div>
+  // Mapear cada nota ao seu versículo correspondente (para ficar alinhada exatamente na mesma linha do PDF)
+  const verseNumsList = verseRows.map(r => parseInt(r.dataset.verse, 10)).filter(n => !isNaN(n));
+  const firstVerseNum = verseNumsList[0] || 1;
+  const notesByVerse = {};
+
+  rawNotes.forEach((n) => {
+    let targetVerse = parseInt(n.anchorVerse, 10);
+    if (isNaN(targetVerse) || !verseNumsList.includes(targetVerse)) {
+      // Se a nota não tiver anchorVerse gravado, estimar pelo verso mais próximo no ecrã
+      if (typeof computeVerseAnchorForTop === 'function' && typeof n.top === 'number') {
+        const est = computeVerseAnchorForTop(n.top);
+        targetVerse = parseInt(est?.anchorVerse, 10);
+      }
+      if (isNaN(targetVerse) || !verseNumsList.includes(targetVerse)) {
+        targetVerse = firstVerseNum;
+      }
+    }
+    if (!notesByVerse[targetVerse]) notesByVerse[targetVerse] = [];
+    notesByVerse[targetVerse].push(n);
+  });
+
+  // Renderizar linha a linha: versículo à esquerda + notas desse versículo alinhadas à direita
+  const alignedRowsHtml = verseRows.map((row) => {
+    const vNum = parseInt(row.dataset.verse, 10);
+    const vLabel = row.querySelector('.verse-num')?.textContent?.trim() || String(vNum || '');
+    const vTextEl = row.querySelector('.verse-text');
+    const vHtml = vTextEl ? cleanHtmlForWhiteBgExport(vTextEl.innerHTML) : '';
+    const legacyBg = row.dataset.hl ? `background:${row.dataset.hl}; padding:2px 4px; border-radius:3px;` : '';
+
+    const verseNotes = notesByVerse[vNum] || [];
+    const rightCellHtml = verseNotes.map((n) => {
+      const cleanNote = cleanHtmlForWhiteBgExport(n.html || '');
+      const fontFam = n.fontFamily || "'Caveat', cursive";
+      return `
+        <div style="background:${pal.tintBg}; border:1px solid ${pal.border}; border-left:3.5px solid ${pal.accent}; border-radius:6px; padding:7px 10px; margin-bottom:7px; break-inside:avoid;">
+          <div style="font-size:10px; font-weight:700; color:${pal.accentDark}; margin-bottom:3px;">v.${escapeHtml(vLabel)}</div>
+          <div style="font-family:${fontFam}; font-size:15px; line-height:1.4; color:#1C1C1E; word-break:break-word;">${cleanNote || '<em>(Nota vazia)</em>'}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <tr style="break-inside:avoid;">
+        <td style="width:58%; vertical-align:top; padding:4px 14px 6px 0; border-right:1.5px solid ${pal.border}; background:#FFFFFF;">
+          <div style="line-height:1.65; font-size:13px; color:#1C1C1E; ${legacyBg}">
+            <span style="color:${pal.accent}; font-weight:700; font-size:11px; margin-right:6px; vertical-align:super;">${escapeHtml(vLabel)}</span>
+            <span>${vHtml}</span>
           </div>
-        `;
-      }).join('')
-    : `<div style="font-size:12px; color:#6B7280; font-style:italic;">Sem notas escritas neste capítulo.</div>`;
+        </td>
+        <td style="width:42%; vertical-align:top; padding:4px 0 6px 14px; background:#FFFFFF;">
+          ${rightCellHtml}
+        </td>
+      </tr>
+    `;
+  }).join('');
 
   const docHtml = `
-    <div class="document-page" style="background:#FFFFFF !important; color:#1C1C1E !important;">
-      <div style="border-bottom:2px solid ${pal.accent}; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px;">
+    <div class="document-page" style="background:#FFFFFF !important; color:#1C1C1E !important; padding-top:12mm;">
+      <!-- Cabeçalho com a cor exata do tema ativo da app -->
+      <div style="background:${pal.accent}; color:#FFFFFF; border-radius:10px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:8px;">
         <div>
-          <h2 class="title" style="margin:0 !important; border:none !important; padding:0 !important; color:${pal.accentDark} !important; font-size:22px;">
-            ${escapeHtml(titleText)}
-            <span style="display:inline-block; font-size:11px; font-weight:700; color:${pal.accentDark}; background:${pal.tintBg}; border:1px solid ${pal.border}; padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:middle;">${escapeHtml(versionShort)}</span>
-          </h2>
-          ${subtitleText ? `<div style="font-size:12.5px; color:#55555A; margin-top:4px;">${escapeHtml(subtitleText)}</div>` : ''}
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:21px; font-weight:700; color:#FFFFFF; font-family:Georgia, serif;">${escapeHtml(titleText)}</span>
+            <span style="display:inline-block; font-size:11px; font-weight:700; color:${pal.accentDark}; background:#FFFFFF; padding:2px 9px; border-radius:999px;">${escapeHtml(versionShort)}</span>
+          </div>
+          ${subtitleText ? `<div style="font-size:12.5px; color:rgba(255,255,255,0.9); margin-top:4px;">${escapeHtml(subtitleText)}</div>` : ''}
         </div>
-        <div style="font-size:11.5px; color:#6B7280;">${escapeHtml(dateStr)}</div>
+        <div style="font-size:11.5px; color:rgba(255,255,255,0.88); font-weight:600;">${escapeHtml(dateStr)}</div>
       </div>
 
-      <table style="width:100%; border-collapse:collapse; background:#FFFFFF;">
-        <tr>
-          <td style="width:60%; vertical-align:top; padding-right:14px; border-right:1px solid ${pal.border}; background:#FFFFFF;">
-            ${versesHtml}
-          </td>
-          <td style="width:40%; vertical-align:top; padding-left:14px; background:#FFFFFF;">
-            <div style="font-size:13px; font-weight:700; color:${pal.accentDark}; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Notas</div>
-            ${marginNotesHtml}
-          </td>
-        </tr>
+      <!-- Cabeçalho das colunas -->
+      <table style="width:100%; border-collapse:collapse; background:#FFFFFF; table-layout:fixed;">
+        <thead>
+          <tr>
+            <th style="width:58%; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:${pal.accentDark}; padding:0 14px 8px 0; border-bottom:1.5px solid ${pal.accent}; border-right:1.5px solid ${pal.border};">Texto Bíblico</th>
+            <th style="width:42%; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:${pal.accentDark}; padding:0 0 8px 14px; border-bottom:1.5px solid ${pal.accent};">Notas</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${alignedRowsHtml}
+        </tbody>
       </table>
     </div>
   `;
@@ -1100,7 +1119,7 @@ function exportCurrentBibleChapterToPdf() {
     }
 
     printModal.classList.add('open');
-    showToast('📄 Capítulo + Notas pronto! Toque em "Guardar em PDF".');
+    showToast('📄 Capítulo + Notas alinhadas pronto! Toque em "Guardar em PDF".');
   } else {
     downloadDirectPdf(docHtml, pdfTitle);
   }
