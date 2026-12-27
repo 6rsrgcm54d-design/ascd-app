@@ -356,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSermons();
   setupJournal();
   setupAttachmentsHandlers();
+  setupSendPdfToTabHandlers();
   setupSplitScreen();
   setupSheetsSyncModal();
   initSheetsSyncIndicator();
@@ -1099,10 +1100,13 @@ function exportCurrentBibleChapterToPdf() {
   `;
 
   const pdfTitle = `${titleText} (${versionShort}) — Notas`;
+  _currentPrintPreviewContext = { html: docHtml, title: pdfTitle, passage: `${titleText} (${versionShort})` };
   const printModal = document.getElementById('ascd-print-preview-modal');
   const printModalTitle = document.getElementById('print-modal-title');
   const printModalBody = document.getElementById('print-modal-body');
   const printContainer = document.getElementById('ascd-print-container');
+  const sendPanel = document.getElementById('print-send-to-tab-panel');
+  if (sendPanel) sendPanel.style.display = 'none';
 
   if (printModal && printModalBody) {
     if (printModalTitle) printModalTitle.textContent = `📄 ${pdfTitle}`;
@@ -6186,10 +6190,13 @@ function exportBatchToPdf(items, title = 'Registros ASCD') {
   }).join('');
 
   // Preencher modal de visualização e preparar exportação em PDF real compatível com iPadOS
+  _currentPrintPreviewContext = { html: itemsHtml, title: title || 'Documento ASCD', passage: '' };
   const printModal = document.getElementById('ascd-print-preview-modal');
   const printModalTitle = document.getElementById('print-modal-title');
   const printModalBody = document.getElementById('print-modal-body');
   const printContainer = document.getElementById('ascd-print-container');
+  const sendPanel = document.getElementById('print-send-to-tab-panel');
+  if (sendPanel) sendPanel.style.display = 'none';
 
   if (printModal && printModalBody) {
     if (printModalTitle) printModalTitle.textContent = `📄 ${title}`;
@@ -6272,6 +6279,239 @@ function triggerCleanPrint(itemsHtml, title) {
  * Descarregar ficheiro .PDF diretamente via biblioteca html2pdf
  * 100% funcional no iPad, Safari, Chrome e Desktop
  */
+let _currentPrintPreviewContext = null;
+
+function buildPdfWrapperForHtml2Pdf(itemsHtml) {
+  const pdfWrapper = document.createElement('div');
+  pdfWrapper.style.cssText = 'background:#FFFFFF; color:#1C1C1E; width:190mm; padding:0; margin:0;';
+  pdfWrapper.innerHTML = itemsHtml;
+  pdfWrapper.querySelectorAll('.document-page').forEach((pg) => {
+    pg.style.boxShadow = 'none';
+    pg.style.border = 'none';
+    pg.style.borderRadius = '0';
+    pg.style.padding = '8mm 8mm';
+    pg.style.minHeight = 'auto';
+    pg.style.maxWidth = '100%';
+    pg.style.background = '#FFFFFF';
+  });
+  return pdfWrapper;
+}
+
+function setupSendPdfToTabHandlers() {
+  const btnToggle = document.getElementById('btn-modal-send-to-tab');
+  const panel = document.getElementById('print-send-to-tab-panel');
+  const tabSel = document.getElementById('send-pdf-target-tab');
+  const itemWrap = document.getElementById('send-pdf-target-item-wrap');
+  const itemSel = document.getElementById('send-pdf-target-item');
+  const modeSel = document.getElementById('send-pdf-insert-mode');
+  const btnConfirm = document.getElementById('btn-confirm-send-pdf-to-tab');
+  const btnCancel = document.getElementById('btn-cancel-send-pdf-to-tab');
+
+  if (!btnToggle || !panel || !tabSel || !itemSel || !btnConfirm) return;
+
+  function populateTargetItems() {
+    const tab = tabSel.value;
+    itemSel.innerHTML = '';
+    if (tab === 'journal') {
+      if (itemWrap) itemWrap.style.display = 'none';
+      return;
+    }
+    if (itemWrap) itemWrap.style.display = '';
+    if (tab === 'notas') {
+      const optNew = document.createElement('option');
+      optNew.value = '__new__';
+      optNew.textContent = '+ Criar novo Estudo no Caderno';
+      itemSel.appendChild(optNew);
+      (ASCD.notes || []).forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = `Juntar a: ${n.title || 'Sem título'}`;
+        itemSel.appendChild(opt);
+      });
+    } else if (tab === 'sermoes') {
+      const optNew = document.createElement('option');
+      optNew.value = '__new__';
+      optNew.textContent = '+ Criar novo Sermão';
+      itemSel.appendChild(optNew);
+      (ASCD.sermons || []).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `Juntar a: ${s.title || 'Sem título'}`;
+        itemSel.appendChild(opt);
+      });
+    }
+  }
+
+  btnToggle.addEventListener('click', () => {
+    const isHidden = panel.style.display === 'none' || !panel.style.display;
+    panel.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) populateTargetItems();
+  });
+
+  tabSel.addEventListener('change', populateTargetItems);
+
+  if (btnCancel) {
+    btnCancel.addEventListener('click', () => {
+      panel.style.display = 'none';
+    });
+  }
+
+  btnConfirm.addEventListener('click', async () => {
+    const ctx = _currentPrintPreviewContext;
+    if (!ctx || !ctx.html) {
+      showToast('⚠️ Nenhum documento carregado para enviar.');
+      return;
+    }
+    const targetTab = tabSel.value;
+    const targetItemId = itemSel.value;
+    const mode = modeSel ? modeSel.value : 'inline';
+
+    btnConfirm.disabled = true;
+    const origLabel = btnConfirm.textContent;
+    btnConfirm.textContent = mode === 'attach' ? '⏳ A gerar PDF...' : '⏳ A enviar...';
+
+    try {
+      let pdfAttachment = null;
+      let inlineBlockHtml = '';
+
+      if (mode === 'attach') {
+        if (typeof html2pdf === 'undefined') {
+          throw new Error('Gerador de PDF indisponível.');
+        }
+        const wrapper = buildPdfWrapperForHtml2Pdf(ctx.html);
+        const opt = {
+          margin: [10, 10, 10, 10],
+          image: { type: 'jpeg', quality: 0.9 },
+          html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#FFFFFF', logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        const dataUrl = await html2pdf().set(opt).from(wrapper).outputPdf('datauristring');
+        const filename = `${cleanFilename(ctx.title || 'ASCD_Documento')}.pdf`;
+        pdfAttachment = {
+          id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name: filename,
+          type: 'application/pdf',
+          isImage: false,
+          size: Math.round((dataUrl.length * 3) / 4),
+          dataUrl,
+          addedAt: new Date().toISOString()
+        };
+      } else {
+        // Impressão embutida limpa diretamente no corpo da nota
+        inlineBlockHtml = `<div class="note-embedded-printout" style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:10px; padding:12px; margin:10px 0;">${ctx.html}</div><p><br></p>`;
+      }
+
+      const today = getTodayDateStr();
+
+      if (targetTab === 'notas') {
+        if (targetItemId === '__new__' || !targetItemId) {
+          const newNote = {
+            id: 'note-' + Date.now(),
+            title: ctx.title || 'Estudo Bíblico',
+            category: 'Estudo Bíblico',
+            date: new Date().toLocaleDateString('pt-PT'),
+            content: mode === 'inline' ? inlineBlockHtml : '',
+            attachments: pdfAttachment ? [pdfAttachment] : [],
+            updatedAt: new Date().toISOString()
+          };
+          ASCD.notes.unshift(newNote);
+          saveNotes();
+          renderNotesList();
+          document.getElementById('ascd-print-preview-modal')?.classList.remove('open');
+          showTab('notas');
+          openNoteModal(newNote.id);
+        } else {
+          const note = (ASCD.notes || []).find(n => n.id === targetItemId);
+          if (!note) throw new Error('Estudo selecionado não encontrado.');
+          if (mode === 'inline') {
+            note.content = (note.content || '') + inlineBlockHtml;
+          } else if (pdfAttachment) {
+            if (!Array.isArray(note.attachments)) note.attachments = [];
+            note.attachments.push(pdfAttachment);
+          }
+          note.updatedAt = new Date().toISOString();
+          saveNotes();
+          renderNotesList();
+          document.getElementById('ascd-print-preview-modal')?.classList.remove('open');
+          showTab('notas');
+          openNoteModal(note.id);
+        }
+        showToast(mode === 'attach' ? '📎 PDF anexado ao Caderno de Estudos!' : '🖨️ Conteúdo inserido no Caderno de Estudos!');
+      } else if (targetTab === 'journal') {
+        const dateStr = ASCD.currentJournalDate || today;
+        if (!ASCD.journalEntries[dateStr]) {
+          ASCD.journalEntries[dateStr] = {
+            date: dateStr,
+            title: '',
+            verse: ctx.passage || '',
+            prayer: '',
+            tasks: [],
+            attachments: [],
+            content: '',
+            updatedAt: new Date().toISOString()
+          };
+        }
+        const entry = ASCD.journalEntries[dateStr];
+        if (mode === 'inline') {
+          entry.prayer = (entry.prayer || '') + inlineBlockHtml;
+        } else if (pdfAttachment) {
+          if (!Array.isArray(entry.attachments)) entry.attachments = [];
+          entry.attachments.push(pdfAttachment);
+        }
+        entry.updatedAt = new Date().toISOString();
+        saveJournalEntries();
+        document.getElementById('ascd-print-preview-modal')?.classList.remove('open');
+        showTab('journal');
+        loadJournalEntryForDate(dateStr);
+        showToast(mode === 'attach' ? '📎 PDF anexado ao Diário!' : '🖨️ Conteúdo inserido no Diário!');
+      } else if (targetTab === 'sermoes') {
+        if (targetItemId === '__new__' || !targetItemId) {
+          const newSermon = {
+            id: 'sermon-' + Date.now(),
+            title: ctx.title || 'Anotação de Sermão',
+            preacher: '',
+            passage: ctx.passage || '',
+            date: today,
+            content: mode === 'inline' ? inlineBlockHtml : '',
+            attachments: pdfAttachment ? [pdfAttachment] : [],
+            updatedAt: new Date().toISOString()
+          };
+          ASCD.sermons.unshift(newSermon);
+          saveSermons();
+          renderSermonsList();
+          document.getElementById('ascd-print-preview-modal')?.classList.remove('open');
+          showTab('sermoes');
+          openSermonModal(newSermon.id);
+        } else {
+          const sermon = (ASCD.sermons || []).find(s => s.id === targetItemId);
+          if (!sermon) throw new Error('Sermão selecionado não encontrado.');
+          if (mode === 'inline') {
+            sermon.content = (sermon.content || '') + inlineBlockHtml;
+          } else if (pdfAttachment) {
+            if (!Array.isArray(sermon.attachments)) sermon.attachments = [];
+            sermon.attachments.push(pdfAttachment);
+          }
+          sermon.updatedAt = new Date().toISOString();
+          saveSermons();
+          renderSermonsList();
+          document.getElementById('ascd-print-preview-modal')?.classList.remove('open');
+          showTab('sermoes');
+          openSermonModal(sermon.id);
+        }
+        showToast(mode === 'attach' ? '📎 PDF anexado às Anotações de Sermões!' : '🖨️ Conteúdo inserido nas Anotações de Sermões!');
+      }
+
+      panel.style.display = 'none';
+    } catch (err) {
+      console.error('Erro ao enviar documento para outra aba:', err);
+      showToast('❌ Erro ao enviar: ' + err.message);
+    } finally {
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = origLabel;
+    }
+  });
+}
+
 function downloadDirectPdf(itemsHtml, title) {
   showToast('⏳ A gerar ficheiro PDF...');
   const element = document.getElementById('print-modal-body');
@@ -6282,19 +6522,7 @@ function downloadDirectPdf(itemsHtml, title) {
 
   if (typeof html2pdf !== 'undefined') {
     const filename = cleanFilename(title || 'ASCD_Documento') + '.pdf';
-    // Criar contentor limpo 100% branco (sem o fundo cinzento do modal de pré-visualização)
-    const pdfWrapper = document.createElement('div');
-    pdfWrapper.style.cssText = 'background:#FFFFFF; color:#1C1C1E; width:190mm; padding:0; margin:0;';
-    pdfWrapper.innerHTML = itemsHtml;
-    pdfWrapper.querySelectorAll('.document-page').forEach((pg) => {
-      pg.style.boxShadow = 'none';
-      pg.style.border = 'none';
-      pg.style.borderRadius = '0';
-      pg.style.padding = '8mm 8mm';
-      pg.style.minHeight = 'auto';
-      pg.style.maxWidth = '100%';
-      pg.style.background = '#FFFFFF';
-    });
+    const pdfWrapper = buildPdfWrapperForHtml2Pdf(itemsHtml);
 
     const opt = {
       margin: [10, 10, 10, 10],

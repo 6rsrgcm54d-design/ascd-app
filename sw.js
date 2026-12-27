@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v64 com PDF Bíblico Alinhado Versículo-a-Versículo na Cor do Tema e Barra Flutuante Fixa no Fundo
-const CACHE_NAME = 'ascd-cache-v64';
+// ASCD Service Worker - Versão v65 com Envio Direto de PDF/Impressão entre Abas (Estudos, Diário e Sermões)
+const CACHE_NAME = 'ascd-cache-v65';
 const ASSETS = [
   './',
   './index.html',
