@@ -626,11 +626,17 @@ html, body {
   border-color: var(--accent-gold);
 }
 
-.rich-editor-box mark,
 .rich-editor-box span.highlight-red {
   background-color: #FECDD3 !important;
   color: #1A1A1A;
   padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.rich-editor-box mark.bible-hl-mark,
+.rich-editor-box span.bible-hl-mark {
+  color: #1C1C1E;
+  padding: 1px 3px;
   border-radius: 3px;
 }
 

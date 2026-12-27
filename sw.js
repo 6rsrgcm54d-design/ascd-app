@@ -1,5 +1,5 @@
-// ASCD Service Worker - Versão v66 com Preservação Exata de Todas as Cores de Sublinhado no PDF e Envio entre Abas
-const CACHE_NAME = 'ascd-cache-v66';
+// ASCD Service Worker - Versão v67 com Correção CSS (.rich-editor-box mark) para Preservar Todas as Cores de Sublinhado
+const CACHE_NAME = 'ascd-cache-v67';
 const ASSETS = [
   './',
   './index.html',

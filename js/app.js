@@ -4603,10 +4603,11 @@ function cleanHtmlForWhiteBgExport(html) {
     return themeBgs.some(t => norm === t || norm.startsWith(t));
   };
 
-  // Converter <mark class="bible-hl-mark"> para <span> com a cor exata preservada
-  // (evita que o amarelo padrão do browser para <mark> sobrescreva verde/vermelho/azul no PDF ou ao colar noutra aba)
-  tmp.querySelectorAll('mark').forEach((mk) => {
-    const exactBg = (mk.style && mk.style.backgroundColor) || '';
+  // Converter todos os <mark> (incluindo aninhados) para <span> com a cor exata preservada
+  // (evita que qualquer estilo de <mark> sobrescreva verde/amarelo/vermelho/azul no PDF ou ao colar noutra aba)
+  let mk;
+  while ((mk = tmp.querySelector('mark'))) {
+    const exactBg = (mk.style && (mk.style.backgroundColor || mk.style.background)) || '';
     const span = document.createElement('span');
     span.className = mk.className || 'bible-hl-mark';
     span.innerHTML = mk.innerHTML;
@@ -4614,7 +4615,7 @@ function cleanHtmlForWhiteBgExport(html) {
       span.setAttribute('style', `background-color:${exactBg} !important; color:#1C1C1E !important; padding:1px 3px; border-radius:3px; -webkit-print-color-adjust:exact; print-color-adjust:exact;`);
     }
     mk.parentNode.replaceChild(span, mk);
-  });
+  }
 
   tmp.querySelectorAll('*').forEach((el) => {
     if (el.classList.contains('study-stamp-pill') || el.classList.contains('bible-hl-mark')) {
